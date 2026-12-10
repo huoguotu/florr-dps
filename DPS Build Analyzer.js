@@ -1,5 +1,7 @@
 // 全局变量
 let petalhealth, reload, summoner, luck, poison, dup, rot, tp, T, ed, ea, is_flower, dis, mdl, udl, dl, qdl, ugl, gl, qgl, poisond, mtri, utri, tri;
+// v3.0.0 属性系统：当前花瓣的伤害/抗伤属性与生物属性对应的倍率
+let mobBodyType = "Normal", mobAtkType = "Normal", dmgMult = 1, takenMult = 1, poMult = 1;
 
 const ph_buff = {"-": 1, "C": 1.15, "Un": 1.15**2, "R": 1.15**3, "E": 1.15**4, "L": 1.15**5, "M": 1.15**6, "U": 1.15**7, "S": 1.15**8, "Et": 1.15**10};
 const ph_tp = {"-": 0, "C": 2, "Un": 6, "R": 12, "E": 20, "L": 30, "M": 42, "U": 56, "S": 72, "Et": 90};
@@ -22,6 +24,198 @@ const medic_tp = {"-": 0, "C": 2, "Un": 7, "R": 15, "E": 26, "L": 40, "M": 57, "
 const ante_tp = {"-": 0, "R": 1, "E": 4, "L": 9};
 const reach_tp = {"-": 0, "R": 3, "M": 9, "S": 18};
 
+// ============================================================
+// v3.0.0 伤害属性 / 抗伤属性
+// 伤害属性（6）：Normal / Poison / Lightning / Blunt / Pierce / Soft
+// 抗伤属性（4）：Normal / Armored / Tough / Soft
+// 表内数值为“伤害属性 → 目标抗伤属性”的倍率（0x→0.5x，0.5x→0.7x，2x→1.3x）
+// ============================================================
+const DAMAGE_TYPE_NAMES = ["Normal", "Poison", "Lightning", "Blunt", "Pierce", "Soft"];
+const BODY_TYPE_NAMES = ["Normal", "Armored", "Tough", "Soft"];
+
+const TYPE_MULT = {
+    Normal:    { Normal: 1,   Armored: 0.7, Tough: 1,   Soft: 1 },
+    Poison:    { Normal: 1,   Armored: 0.7, Tough: 0.7, Soft: 1.3 },
+    Lightning: { Normal: 1,   Armored: 1,   Tough: 1,   Soft: 1.3 },
+    Blunt:     { Normal: 1,   Armored: 1.3, Tough: 0.7, Soft: 1 },
+    Pierce:    { Normal: 1,   Armored: 1,   Tough: 1.3, Soft: 0.7 },
+    Soft:      { Normal: 1,   Armored: 0.5, Tough: 0.7, Soft: 1 }
+};
+
+// 花瓣：["伤害属性", "抗伤属性"]。未收录的花瓣按 Normal / Normal 处理。
+const PETAL_TYPES = {
+    // Normal
+    rock: ["Normal", "Armored"],
+    // Poison（毒伤单独结算，本体伤害另算）
+    uranium: ["Poison", "Normal"],
+    privet: ["Poison", "Normal"],
+    // Lightning
+    blueberries: ["Lightning", "Normal"],
+    laser: ["Lightning", "Normal"],          // 默认 = 电伤（laser_1 同此）
+    laser_0: ["Soft", "Normal"],             // laser 本体伤害
+    lightning: ["Lightning", "Normal"],
+    mjolnir: ["Lightning", "Normal"],
+    "web(electric)": ["Lightning", "Normal"],
+    web: ["Soft", "Normal"],
+    // Blunt
+    bone: ["Blunt", "Tough"],
+    chip: ["Blunt", "Normal"],
+    cog: ["Blunt", "Normal"],
+    compass: ["Blunt", "Normal"],
+    corn: ["Blunt", "Tough"],
+    dice: ["Blunt", "Normal"],
+    heavy: ["Blunt", "Armored"],
+    magnet: ["Blunt", "Normal"],
+    moon: ["Blunt", "Armored"],
+    pearl: ["Blunt", "Armored"],
+    plank: ["Blunt", "Tough"],
+    shell: ["Blunt", "Armored"],
+    // Pierce
+    bur: ["Pierce", "Normal"],
+    cactus: ["Pierce", "Tough"],
+    cactus_magic: ["Pierce", "Tough"],
+    carrot: ["Pierce", "Normal"],
+    claw: ["Pierce", "Normal"],
+    coral: ["Pierce", "Normal"],
+    bgg: ["Pierce", "Armored"],
+    egg_b: ["Pierce", "Armored"],
+    fang: ["Pierce", "Normal"],
+    fragment: ["Pierce", "Normal"],
+    glass: ["Pierce", "Normal"],
+    missile: ["Pierce", "Normal"],
+    "missile(mecha)": ["Pierce", "Normal"],
+    "missile(magic)": ["Pierce", "Normal"],
+    sawblade: ["Pierce", "Normal"],
+    stinger: ["Pierce", "Normal"],
+    "stinger(blood)": ["Pierce", "Normal"],
+    "stinger(magic)": ["Pierce", "Normal"],
+    triangle: ["Pierce", "Normal"],
+    // Soft
+    bean: ["Soft", "Normal"],
+    broccoli: ["Soft", "Normal"],
+    bulb: ["Soft", "Normal"],
+    clay: ["Soft", "Normal"],
+    clover: ["Soft", "Normal"],
+    dahlia: ["Soft", "Normal"],
+    dandelion: ["Soft", "Normal"],
+    dust: ["Soft", "Normal"],
+    grapes: ["Soft", "Normal"],
+    iris: ["Soft", "Normal"],
+    jelly: ["Soft", "Normal"],
+    leaf: ["Soft", "Normal"],
+    "leaf(dead)": ["Soft", "Normal"],
+    "leaf(golden)": ["Soft", "Normal"],
+    "leaf(magic)": ["Soft", "Normal"],
+    orange: ["Soft", "Normal"],
+    peas: ["Soft", "Normal"],
+    pollen: ["Soft", "Normal"],
+    poo: ["Soft", "Normal"],
+    rose: ["Soft", "Normal"],
+    rubber: ["Soft", "Normal"],
+    sand: ["Soft", "Normal"],
+    soil: ["Soft", "Normal"],
+    starfish: ["Soft", "Normal"],
+    stick: ["Soft", "Normal"],
+    stick_magic: ["Soft", "Normal"],
+    tomato: ["Soft", "Normal"],
+    yucca: ["Soft", "Normal"],
+    // 构筑里常用的缩写（gl / dl 系列）
+    dl: ["Soft", "Normal"],
+    gl: ["Soft", "Normal"]
+};
+
+// 生物：[抗伤属性, 伤害属性]。未收录的生物按 Normal / Normal 处理。
+const MOB_TYPES = {
+    target_dummy: ["Normal", "Normal"],
+
+    // Normal 抗伤
+    hornet: ["Normal", "Pierce"],
+    sandstorm: ["Normal", "Soft"],
+    spider: ["Normal", "Pierce"],
+    wasp: ["Normal", "Pierce"],
+    hel_wasp: ["Normal", "Pierce"],
+    hel_spider: ["Normal", "Pierce"],
+
+    // Armored 抗伤
+    assembler: ["Armored", "Blunt"],
+    barrel: ["Armored", "Blunt"],
+    beetle: ["Armored", "Pierce"],
+    crab: ["Armored", "Pierce"],
+    mecha_crab: ["Armored", "Pierce"],
+    crab_mecha: ["Armored", "Pierce"],
+    mecha_flower: ["Armored", "Blunt"],
+    rock: ["Armored", "Blunt"],
+    scorpion: ["Armored", "Pierce"],
+    shell: ["Armored", "Normal"],
+    mecha_spider: ["Armored", "Normal"],
+    spider_mecha: ["Armored", "Normal"],
+    tomb: ["Armored", "Blunt"],
+    mecha_wasp: ["Armored", "Pierce"],
+    wasp_mecha: ["Armored", "Pierce"],
+
+    // Tough 抗伤
+    ant_hole: ["Tough", "Normal"],
+    bush: ["Tough", "Soft"],
+    cactus: ["Tough", "Pierce"],
+    digger: ["Tough", "Blunt"],
+    garbage: ["Tough", "Normal"],
+    roach: ["Tough", "Normal"],
+    starfish: ["Tough", "Normal"],
+    termite_overmind: ["Tough", "Normal"],
+
+    // Soft 抗伤
+    ant_egg: ["Soft", "Soft"],
+    bubble: ["Soft", "Soft"],
+    bumble_bee: ["Soft", "Normal"],
+    bee: ["Soft", "Pierce"],
+    dandelion: ["Soft", "Soft"],
+    fire_ant_egg: ["Soft", "Soft"],
+    firefly: ["Soft", "Soft"],
+    magic_firefly: ["Soft", "Soft"],
+    fly: ["Soft", "Normal"],
+    jellyfish: ["Soft", "Lightning"],
+    leech: ["Soft", "Pierce"],
+    mantis: ["Soft", "Pierce"],
+    moth: ["Soft", "Soft"],
+    sponge: ["Soft", "Soft"],
+    termite_egg: ["Soft", "Soft"],
+    worm: ["Soft", "Normal"],
+
+    // 初始种未收录时按 Normal 处理
+    leafbug: ["Normal", "Normal"],
+    golden_leafbug: ["Normal", "Normal"]
+};
+
+// 花瓣 token → 属性；支持数量前缀已展开、稀有度前缀（m/u/s/q）、"_" 结尾、"_数字" 分支后缀
+function petalTypesOf(token) {
+    let t = String(token || "").toLowerCase();
+    const variants = [t, t.replace(/_+$/, ""), t.replace(/_\d+$/, "")];
+    for (const v of variants) {
+        if (PETAL_TYPES[v]) return PETAL_TYPES[v];
+        if (v.length > 1 && "musq".indexOf(v[0]) !== -1) {
+            const rest = v.slice(1);
+            if (PETAL_TYPES[rest]) return PETAL_TYPES[rest];
+        }
+    }
+    return ["Normal", "Normal"];
+}
+
+// 生物名 → 属性；支持稀有度前缀（m/u/s/q）
+function mobTypesOf(name) {
+    let n = String(name || "").trim().toLowerCase();
+    if (!n) return ["Normal", "Normal"];
+    if (MOB_TYPES[n]) return MOB_TYPES[n];
+    if (n.length > 1 && "musq".indexOf(n[0]) !== -1 && MOB_TYPES[n.slice(1)]) return MOB_TYPES[n.slice(1)];
+    return ["Normal", "Normal"];
+}
+
+// 供 UI 使用
+function getMobTypeInfo(name) {
+    const t = mobTypesOf(name);
+    return { body: t[0], atk: t[1] };
+}
+
+
 function rnd(x) { return Math.max(x, 0.05); }
 
 function lvl(x) {
@@ -34,38 +228,62 @@ function lvl(x) {
     return 999;
 }
 
+// 大次数线性衰减伤害的闭式求和：sum_{i=0}^{n-1} max(0, factor*(ph - i*step) + offset)
+// 仅在 n 很大时使用，避免小体伤 / 高耐久时 while 循环上百万次导致页面卡顿
+function bigDmgSum(ph, step, factor, offset) {
+    const n = Math.ceil(ph / step);
+    let k = n;
+    if (factor > 0) {
+        k = Math.max(0, Math.min(n, Math.ceil((ph + offset / factor) / step)));
+    } else if (offset <= 0) {
+        k = 0;
+    }
+    if (k <= 0) return 0;
+    const sumA = k * ph - step * k * (k - 1) / 2;
+    return Math.max(0, factor * sumA + k * offset);
+}
+
 function d(pd, ph = 1, typ = "", spe = 0.0) {
     let res = 0;
     let m = ph;
+    // 生物每次接触对花瓣造成的有效伤害（体伤 × 生物伤害属性对花瓣抗伤属性的倍率）
+    const step = ed * takenMult;
+    if (!(step > 0)) return 0;      // 防御：体伤 <= 0 时避免 while 死循环
+    const factor = pd * dmgMult / ph;
+    const big = Math.ceil(ph / step) > 5000;
     if (typ === "bone") {
         let pa = spe;
         while (m > 0) {
-            res += Math.max(0, pd * m / ph - ea);
-            m -= Math.max(0, ed - pa);
+            res += Math.max(0, pd * m / ph * dmgMult - ea);
+            m -= Math.max(0, step - pa);
             pa /= 2;
         }
         return res;
     }
     if (typ === "claw") {
+        if (big) return bigDmgSum(ph, step, factor, spe * dmgMult - ea);
         while (m > 0) {
-            res += Math.max(0, pd * m / ph - ea + spe);
-            m -= ed;
+            res += Math.max(0, (pd * m / ph + spe) * dmgMult - ea);
+            m -= step;
         }
         return res;
     }
     if (typ === "summon") {
-        return Math.max(0, pd - ea) * Math.ceil(ph / Math.max(0.01, ed - spe));
+        // 召唤物按 Normal 抗伤处理（所有伤害属性对其倍率均为 1）
+        return Math.max(0, pd * dmgMult - ea) * Math.ceil(ph / Math.max(0.01, ed - spe));
     }
     if (typ === "lightning") {
+        if (big) return bigDmgSum(ph, step, factor, 0);
         while (m > 0) {
-            res += Math.max(0, pd * m / ph);
-            m -= ed;
+            res += Math.max(0, pd * m / ph * dmgMult);
+            m -= step;
         }
         return res;
     }
+    if (big) return bigDmgSum(ph, step, factor, -ea);
     while (m > 0) {
-        res += Math.max(0, pd * m / ph - ea);
-        m -= ed;
+        res += Math.max(0, pd * m / ph * dmgMult - ea);
+        m -= step;
     }
     return res;
 }
@@ -75,19 +293,19 @@ function mh(ph) { return ph * summoner; }
 function fx(x) { return x <= 13 ? 0 : 0.0003664 * (x - 13.06); }
 function r(rel, ph = 1) {
     let res = rnd(rel * reload * (0.825 ** ugl) * (0.8 ** gl) * (0.775 ** qgl) * (1.05 ** (mdl + udl + dl + qdl)));
-    res += Math.floor(Math.ceil(ph / ed) / 10) * (1 / 25);
+    res += Math.floor(Math.ceil(ph / Math.max(1e-9, ed * takenMult)) / 10) * (1 / 25);
     res += fx(dis);
     return res;
 }
 function mr(rel, ph = 1) {
     let res = rnd(rel * reload * (0.825 ** ugl) * (0.8 ** gl) * (0.775 ** qgl) * (1.05 ** (mdl + udl + dl + qdl)));
-    res += Math.ceil(ph / ed) * (1 / 25);
+    res += Math.ceil(ph / Math.max(1e-9, ed)) * (1 / 25);
     res += fx(dis);
     return res;
 }
 function hr(rel, ph = 1) {
     let res = rnd(rel * reload * (0.825 ** ugl) * (0.8 ** gl) * (0.775 ** qgl) * (1.05 ** (mdl + udl + dl + qdl)));
-    res += Math.ceil(ph / ed) * (1 / 25);
+    res += Math.ceil(ph / Math.max(1e-9, ed * takenMult)) * (1 / 25);
     res += fx(dis);
     return res;
 }
@@ -266,13 +484,13 @@ function cal(petal) {
     if (f("qglass")) return d(144342);
 
     if (f("mgrapes") || f("mgrapes_0")) return d(729, h(1215))/r(1.5, h(1215));
-    if (f("mgrapes_1") || f("mgrapes_2") || f("mgrapes_3") || f("mgrapes_4") || f("mgrapes_5") || f("mgrapes_6")) return d(729, h(1215))/r(1.5, h(1215)+0.5)*t()+(6075/0.7)*poison*(t()-1);
+    if (f("mgrapes_1") || f("mgrapes_2") || f("mgrapes_3") || f("mgrapes_4") || f("mgrapes_5") || f("mgrapes_6")) return d(729, h(1215))/r(1.5, h(1215)+0.5)*t()+(6075/0.7)*poison*(t()-1)*poMult;
     if (f("ugrapes") || f("ugrapes_0")) return d(2187, h(3645))/r(1.5, h(3645));
-    if (f("ugrapes_1") || f("ugrapes_2") || f("ugrapes_3") || f("ugrapes_4") || f("ugrapes_5") || f("ugrapes_6")) return d(2187, h(3645))/r(1.5, h(3645)+0.5)*t()+(18225/0.7)*poison*(t()-1);
+    if (f("ugrapes_1") || f("ugrapes_2") || f("ugrapes_3") || f("ugrapes_4") || f("ugrapes_5") || f("ugrapes_6")) return d(2187, h(3645))/r(1.5, h(3645)+0.5)*t()+(18225/0.7)*poison*(t()-1)*poMult;
     if (f("grapes") || f("grapes_0")) return d(6561, h(10935))/r(1.5, h(10935));
-    if (f("grapes_1") || f("grapes_2") || f("grapes_3") || f("grapes_4") || f("grapes_5") || f("grapes_6")) return d(6561, h(10935))/r(1.5, h(10935)+0.5)*t()+(54675/0.7)*poison*(t()-1);
-    if (f("qgrapes") || f("qgrapes_0")) return d(19683, h(32805))/r(1.5, h(32805))+(164025/0.7)*poison;
-    if (f("qgrapes_1") || f("qgrapes_2") || f("qgrapes_3") || f("qgrapes_4") || f("qgrapes_5") || f("qgrapes_6")) return d(19683, h(32805))/r(1.5, h(32805)+0.5)*t()+(164025/0.7)*poison*(t()-1);
+    if (f("grapes_1") || f("grapes_2") || f("grapes_3") || f("grapes_4") || f("grapes_5") || f("grapes_6")) return d(6561, h(10935))/r(1.5, h(10935)+0.5)*t()+(54675/0.7)*poison*(t()-1)*poMult;
+    if (f("qgrapes") || f("qgrapes_0")) return d(19683, h(32805))/r(1.5, h(32805))+(164025/0.7)*poison*poMult;
+    if (f("qgrapes_1") || f("qgrapes_2") || f("qgrapes_3") || f("qgrapes_4") || f("qgrapes_5") || f("qgrapes_6")) return d(19683, h(32805))/r(1.5, h(32805)+0.5)*t()+(164025/0.7)*poison*(t()-1)*poMult;
 
     if (f("mheavy")) return d(3159, h(36450))/r(10, h(36450));
     if (f("uheavy")) return d(9477, h(109350))/r(10, h(109350));
@@ -296,13 +514,13 @@ function cal(petal) {
     if (f("qjelly")) return d(65610, h(65610))/hr(10, h(65610));
 
     if (f("mlaser_0")) return d(1215, h(2430))/hr(5, h(2430));
-    if (f("mlaser") || f("mlaser_1")) return 12150;
+    if (f("mlaser") || f("mlaser_1")) return 12150 * dmgMult;
     if (f("ulaser_0")) return d(3645, h(7290))/hr(5, h(7290));
-    if (f("ulaser") || f("ulaser_1")) return 36450;
+    if (f("ulaser") || f("ulaser_1")) return 36450 * dmgMult;
     if (f("laser_0")) return d(10935, h(21870))/hr(5, h(21870));
-    if (f("laser") || f("laser_1")) return 109350;
+    if (f("laser") || f("laser_1")) return 109350 * dmgMult;
     if (f("qlaser_0")) return d(32805, h(65610))/hr(5, h(65610));
-    if (f("qlaser") || f("qlaser_1")) return 328050;
+    if (f("qlaser") || f("qlaser_1")) return 328050 * dmgMult;
 
     if (f("mleaf") || f("mleaf(magic)")) return d(3888, h(2916))/r(1.8, h(2916));
     if (f("uleaf") || f("uleaf(magic)")) return d(11664, h(8748))/r(1.8, h(8748));
@@ -328,14 +546,14 @@ function cal(petal) {
     if (f("light")) return d(5686.2, h(2187))/r(0.8, h(2187))*(5+dup);
     if (f("qlight")) return d(17058.6, h(6561))/r(0.8, h(6561))*(5+dup);
 
-    if (f("mlightning")) return 2916*7/r(2.5);
-    if (petal.startsWith("mlightning_")) return 2916*t()/r(2.5);
-    if (f("ulightning")) return 8748*8/r(2.5);
-    if (petal.startsWith("ulightning_")) return 8748*t()/r(2.5);
-    if (f("lightning")) return 26244*9/r(2.5);
-    if (petal.startsWith("lightning_")) return 26244*t()/r(2.5);
-    if (f("qlightning")) return 78732*10/r(2.5);
-    if (petal.startsWith("qlightning_")) return 78732*t()/r(2.5);
+    if (f("mlightning")) return 2916*7/r(2.5)*dmgMult;
+    if (petal.startsWith("mlightning_")) return 2916*t()/r(2.5)*dmgMult;
+    if (f("ulightning")) return 8748*8/r(2.5)*dmgMult;
+    if (petal.startsWith("ulightning_")) return 8748*t()/r(2.5)*dmgMult;
+    if (f("lightning")) return 26244*9/r(2.5)*dmgMult;
+    if (petal.startsWith("lightning_")) return 26244*t()/r(2.5)*dmgMult;
+    if (f("qlightning")) return 78732*10/r(2.5)*dmgMult;
+    if (petal.startsWith("qlightning_")) return 78732*t()/r(2.5)*dmgMult;
 
     if (f("mmissile_0") || f("mmissile(mecha)_0")) return d(8505/5, h(486))/r(1.5, h(486));
     if (f("mmissile") || f("mmissile_1") || f("mmissile(mecha)") || f("mmissile(mecha)_1")) return d(8505, h(486))/(r(1.5, h(486))+0.5);
@@ -383,10 +601,10 @@ function cal(petal) {
     if (f("qpollen_0")) return d(83106, h(10935))/r(2, h(10935))*(3+dup);
     if (f("qpollen") || f("qpollen_1")) return d(83106, h(10935))/(r(2, h(10935))+0.5)*(3+dup);
 
-    if (f("mprivet")) return poisond*0.2/r(4*0.7**5);
-    if (f("uprivet")) return poisond*0.2/r(4*0.7**6);
-    if (f("privet")) return poisond*0.2/r(4*0.7**7);
-    if (f("qprivet")) return poisond*0.2/r(4*0.7**8);
+    if (f("mprivet")) return poisond*0.2/r(4*0.7**5)*poMult;
+    if (f("uprivet")) return poisond*0.2/r(4*0.7**6)*poMult;
+    if (f("privet")) return poisond*0.2/r(4*0.7**7)*poMult;
+    if (f("qprivet")) return poisond*0.2/r(4*0.7**8)*poMult;
 
     if (f("mrice")) return d(972, h(243))/r(0.05, h(243));
     if (f("urice")) return d(2916, h(729))/r(0.05, h(729));
@@ -403,10 +621,10 @@ function cal(petal) {
     if (f("sand")) return d(10935, h(2733.75))/r(1.5, h(2733.75))*(4+dup);
     if (f("qsand")) return d(32805, h(8201.25))/r(1.5, h(8201.25))*(4+dup);
 
-    if (f("msawblade")) return d(9720, h(6075))/r(2.5, h(6075));
-    if (f("usawblade")) return d(29160, h(18225))/r(2.5, h(18225));
-    if (f("sawblade")) return d(87480, h(54675))/r(2.5, h(54675));
-    if (f("qsawblade")) return d(262440, h(164025))/r(2.5, h(164025));
+    if (f("msawblade")) return d(9234, h(6075))/r(2.5, h(6075));
+    if (f("usawblade")) return d(27702, h(18225))/r(2.5, h(18225));
+    if (f("sawblade")) return d(83106, h(54675))/r(2.5, h(54675));
+    if (f("qsawblade")) return d(249318, h(164025))/r(2.5, h(164025));
 
     if (f("msquare")) return d(2430, mh(110565), "summon", 194.4)/mr(60, mh(110565));
     if (f("usquare")) return d(7290, mh(5103000), "summon", 583.2)/mr(120, mh(5103000));
@@ -452,10 +670,10 @@ function cal(petal) {
     if (f("uranium")) return 0;
     if (f("quranium")) return 0;
 
-    if (f("mweb(electric)")) return 1215;
-    if (f("uweb(electric)")) return 3645;
-    if (f("web(electric)")) return 10935;
-    if (f("qweb(electric)")) return 32805;
+    if (f("mweb(electric)")) return 1215 * dmgMult;
+    if (f("uweb(electric)")) return 3645 * dmgMult;
+    if (f("web(electric)")) return 10935 * dmgMult;
+    if (f("qweb(electric)")) return 32805 * dmgMult;
 
     if (f("mwing")) return d(4860, h(2430))/r(3, h(2430));
     if (f("uwing")) return d(14580, h(7290))/r(3, h(7290));
@@ -481,7 +699,8 @@ function calw(petal, angle) {
         let ang = angle / 360;
         let lap = Math.floor(rel / T);
         let den = rel - lap * T;
-        if (den === 0) return Math.round(rel / T);
+        // 整圈边界：den→0+ 时通用式的极限为 1/lap，直接取极限，避免 ceil(∞) 造成的 NaN 与数值尖峰
+        if (den === 0) return lap > 0 ? 1 / lap : 1;
         return Math.ceil(T * ang / den) / (lap * Math.ceil(T * ang / den) + 1);
     };
 
@@ -650,13 +869,13 @@ function calw(petal, angle) {
     if (f("qglass")) return d(144342)/T*g(1);
 
     if (f("mgrapes") || f("mgrapes_0")) return d(729, h(1215))/T*g(r(1.5, h(1215)));
-    if (f("mgrapes_1") || f("mgrapes_2") || f("mgrapes_3") || f("mgrapes_4") || f("mgrapes_5") || f("mgrapes_6")) return d(729, h(1215))/T*g(r(1.5, h(1215)+0.5))*t()+(6075/0.7)*poison*(t()-1);
+    if (f("mgrapes_1") || f("mgrapes_2") || f("mgrapes_3") || f("mgrapes_4") || f("mgrapes_5") || f("mgrapes_6")) return d(729, h(1215))/T*g(r(1.5, h(1215)+0.5))*t()+(6075/0.7)*poison*(t()-1)*poMult;
     if (f("ugrapes") || f("ugrapes_0")) return d(2187, h(3645))/T*g(r(1.5, h(3645)));
-    if (f("ugrapes_1") || f("ugrapes_2") || f("ugrapes_3") || f("ugrapes_4") || f("ugrapes_5") || f("ugrapes_6")) return d(2187, h(3645))/T*g(r(1.5, h(3645)+0.5))*t()+(18225/0.7)*poison*(t()-1);
+    if (f("ugrapes_1") || f("ugrapes_2") || f("ugrapes_3") || f("ugrapes_4") || f("ugrapes_5") || f("ugrapes_6")) return d(2187, h(3645))/T*g(r(1.5, h(3645)+0.5))*t()+(18225/0.7)*poison*(t()-1)*poMult;
     if (f("grapes") || f("grapes_0")) return d(6561, h(10935))/T*g(r(1.5, h(10935)));
-    if (f("grapes_1") || f("grapes_2") || f("grapes_3") || f("grapes_4") || f("grapes_5") || f("grapes_6")) return d(6561, h(10935))/T*g(r(1.5, h(10935)+0.5))*t()+(54675/0.7)*poison*(t()-1);
+    if (f("grapes_1") || f("grapes_2") || f("grapes_3") || f("grapes_4") || f("grapes_5") || f("grapes_6")) return d(6561, h(10935))/T*g(r(1.5, h(10935)+0.5))*t()+(54675/0.7)*poison*(t()-1)*poMult;
     if (f("qgrapes") || f("qgrapes_0")) return d(19683, h(32805))/T*g(r(1.5, h(32805)));
-    if (f("qgrapes_1") || f("qgrapes_2") || f("qgrapes_3") || f("qgrapes_4") || f("qgrapes_5") || f("qgrapes_6")) return d(19683, h(32805))/T*g(r(1.5, h(32805)+0.5))*t()+(164025/0.7)*poison*(t()-1);
+    if (f("qgrapes_1") || f("qgrapes_2") || f("qgrapes_3") || f("qgrapes_4") || f("qgrapes_5") || f("qgrapes_6")) return d(19683, h(32805))/T*g(r(1.5, h(32805)+0.5))*t()+(164025/0.7)*poison*(t()-1)*poMult;
 
     if (f("mheavy")) return d(3159, h(36450))/T*g(r(10, h(36450)));
     if (f("uheavy")) return d(9477, h(109350))/T*g(r(10, h(109350)));
@@ -680,13 +899,13 @@ function calw(petal, angle) {
     if (f("qjelly")) return d(65610, h(65610))/T*g(hr(10, h(65610)));
 
     if (f("mlaser_0")) return d(1215, h(2430))/T*g(hr(5, h(2430)));
-    if (f("mlaser") || f("mlaser_1")) return 12150;
+    if (f("mlaser") || f("mlaser_1")) return 12150 * dmgMult;
     if (f("ulaser_0")) return d(3645, h(7290))/T*g(hr(5, h(7290)));
-    if (f("ulaser") || f("ulaser_1")) return 36450;
+    if (f("ulaser") || f("ulaser_1")) return 36450 * dmgMult;
     if (f("laser_0")) return d(10935, h(21870))/T*g(hr(5, h(21870)));
-    if (f("laser") || f("laser_1")) return 109350;
+    if (f("laser") || f("laser_1")) return 109350 * dmgMult;
     if (f("qlaser_0")) return d(32805, h(65610))/T*g(hr(5, h(65610)));
-    if (f("qlaser") || f("qlaser_1")) return 328050;
+    if (f("qlaser") || f("qlaser_1")) return 328050 * dmgMult;
 
     if (f("mleaf") || f("mleaf(magic)")) return d(3888, h(2916))/T*g(r(1.8, h(2916)));
     if (f("uleaf") || f("uleaf(magic)")) return d(11664, h(8748))/T*g(r(1.8, h(8748)));
@@ -712,14 +931,14 @@ function calw(petal, angle) {
     if (f("light")) return d(5686.2, h(2187))/T*g(r(0.8, h(2187)))*(5+dup);
     if (f("qlight")) return d(17058.6, h(6561))/T*g(r(0.8, h(6561)))*(5+dup);
 
-    if (f("mlightning")) return 2916*7/T*g(r(2.5));
-    if (petal.startsWith("mlightning_")) return 2916*t()/T*g(r(2.5));
-    if (f("ulightning")) return 8748*8/T*g(r(2.5));
-    if (petal.startsWith("ulightning_")) return 8748*t()/T*g(r(2.5));
-    if (f("lightning")) return 26244*9/T*g(r(2.5));
-    if (petal.startsWith("lightning_")) return 26244*t()/T*g(r(2.5));
-    if (f("qlightning")) return 78732*10/T*g(r(2.5));
-    if (petal.startsWith("qlightning_")) return 78732*t()/T*g(r(2.5));
+    if (f("mlightning")) return 2916*7/T*g(r(2.5))*dmgMult;
+    if (petal.startsWith("mlightning_")) return 2916*t()/T*g(r(2.5))*dmgMult;
+    if (f("ulightning")) return 8748*8/T*g(r(2.5))*dmgMult;
+    if (petal.startsWith("ulightning_")) return 8748*t()/T*g(r(2.5))*dmgMult;
+    if (f("lightning")) return 26244*9/T*g(r(2.5))*dmgMult;
+    if (petal.startsWith("lightning_")) return 26244*t()/T*g(r(2.5))*dmgMult;
+    if (f("qlightning")) return 78732*10/T*g(r(2.5))*dmgMult;
+    if (petal.startsWith("qlightning_")) return 78732*t()/T*g(r(2.5))*dmgMult;
 
     if (f("mmissile_0") || f("mmissile(mecha)_0")) return d(8505/5, h(486))/T*g(r(1.5, h(486)));
     if (f("mmissile") || f("mmissile_1") || f("mmissile(mecha)") || f("mmissile(mecha)_1")) return d(8505, h(486))/T*g(r(1.5, h(486))+0.5);
@@ -767,10 +986,10 @@ function calw(petal, angle) {
     if (f("qpollen_0")) return d(83106, h(10935))/T*g(r(2, h(10935)))*(3+dup);
     if (f("qpollen") || f("qpollen_1")) return d(83106, h(10935))/T*g(r(2, h(10935))+0.5)*(3+dup);
 
-    if (f("mprivet")) return poisond*0.2/T*g(r(4*0.7**5));
-    if (f("uprivet")) return poisond*0.2/T*g(r(4*0.7**6));
-    if (f("privet")) return poisond*0.2/T*g(r(4*0.7**7));
-    if (f("qprivet")) return poisond*0.2/T*g(r(4*0.7**8));
+    if (f("mprivet")) return poisond*0.2/T*g(r(4*0.7**5))*poMult;
+    if (f("uprivet")) return poisond*0.2/T*g(r(4*0.7**6))*poMult;
+    if (f("privet")) return poisond*0.2/T*g(r(4*0.7**7))*poMult;
+    if (f("qprivet")) return poisond*0.2/T*g(r(4*0.7**8))*poMult;
 
     if (f("mrice")) return d(972, h(243))/T*g(r(0.05, h(243)));
     if (f("urice")) return d(2916, h(729))/T*g(r(0.05, h(729)));
@@ -787,10 +1006,10 @@ function calw(petal, angle) {
     if (f("sand")) return d(10935, h(2733.75))/T*g(r(1.5, h(2733.75)))*(4+dup);
     if (f("qsand")) return d(32805, h(8201.25))/T*g(r(1.5, h(8201.25)))*(4+dup);
 
-    if (f("msawblade")) return d(9720, h(6075))/T*g(r(2.5, h(6075)));
-    if (f("usawblade")) return d(29160, h(18225))/T*g(r(2.5, h(18225)));
-    if (f("sawblade")) return d(87480, h(54675))/T*g(r(2.5, h(54675)));
-    if (f("qsawblade")) return d(262440, h(164025))/T*g(r(2.5, h(164025)));
+    if (f("msawblade")) return d(9234, h(6075))/T*g(r(2.5, h(6075)));
+    if (f("usawblade")) return d(27702, h(18225))/T*g(r(2.5, h(18225)));
+    if (f("sawblade")) return d(83106, h(54675))/T*g(r(2.5, h(54675)));
+    if (f("qsawblade")) return d(249318, h(164025))/T*g(r(2.5, h(164025)));
 
     if (f("msquare")) return d(2430, mh(110565), "summon", 194.4)/mr(60, mh(110565));
     if (f("usquare")) return d(7290, mh(5103000), "summon", 583.2)/mr(120, mh(5103000));
@@ -836,10 +1055,10 @@ function calw(petal, angle) {
     if (f("uranium")) return 0;
     if (f("quranium")) return 0;
 
-    if (f("mweb(electric)")) return 1215;
-    if (f("uweb(electric)")) return 3645;
-    if (f("web(electric)")) return 10935;
-    if (f("qweb(electric)")) return 32805;
+    if (f("mweb(electric)")) return 1215 * dmgMult;
+    if (f("uweb(electric)")) return 3645 * dmgMult;
+    if (f("web(electric)")) return 10935 * dmgMult;
+    if (f("qweb(electric)")) return 32805 * dmgMult;
 
     if (f("mwing")) return d(4860, h(2430))/T*g(r(3, h(2430)));
     if (f("uwing")) return d(14580, h(7290))/T*g(r(3, h(7290)));
@@ -853,7 +1072,7 @@ function calw(petal, angle) {
     return 0;
 }
 
-function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed = 1.0, angle = 138.0) {
+function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed = 1.0, angle = 138.0, mobName = "", mobDmg = "", mobBody = "") {
     if (mode === "lentil" || mode === "yy") angle = 360;
     let build_arr = build.trim().split(/\s+/);
     if (build_arr.length > 20) build_arr = build_arr.slice(0, 20);
@@ -906,6 +1125,12 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
     ea = y;
     is_flower = z;
     dis = lentildis;
+
+    // v3.0.0：属性优先取界面选择框；未传时再按生物名解析；都没有则 Normal / Normal
+    const mobT = mobTypesOf(mobName);
+    mobBodyType = BODY_TYPE_NAMES.indexOf(mobBody) !== -1 ? mobBody : mobT[0];
+    mobAtkType = DAMAGE_TYPE_NAMES.indexOf(mobDmg) !== -1 ? mobDmg : mobT[1];
+    poMult = TYPE_MULT.Poison[mobBodyType];
 
     const hasExact = (arr, base) => arr.some(p => p === base || p === 's' + base || p.startsWith(base + '_') || p.startsWith('s' + base + '_'));
 
@@ -977,20 +1202,31 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
 
     let dps_vals = [];
     let builds = [];
+    let build_types = [];
+    let build_bodies = [];
     build_arr = build_arr.filter(p => p);
 
     for (let petal of build_arr) {
+        const pt = petalTypesOf(petal);
+        dmgMult = TYPE_MULT[pt[0]][mobBodyType];
+        takenMult = TYPE_MULT[mobAtkType][pt[1]];
         builds.push(petal);
+        build_types.push(pt[0]);
+        build_bodies.push(pt[1]);
         if (mode === "lentil" || mode === "yy") {
             dps_vals.push(Math.round(cal(petal)));
         } else if (mode === "wheel") {
             dps_vals.push(Math.round(calw(petal, angle)));
+        } else {
+            dps_vals.push(0);
         }
     }
 
     if (poisond !== 0 && !isNaN(poisond)) {
         builds.push("poison");
-        dps_vals.push(Math.round(poisond));
+        build_types.push("Poison");
+        build_bodies.push("");
+        dps_vals.push(Math.round(poisond * poMult));
     }
 
     let total = dps_vals.reduce((a, b) => a + b, 0);
@@ -1002,6 +1238,8 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
 
     return {
         builds: builds,
+        types: build_types,
+        bodies: build_bodies,
         dps: dps_vals.map(String),
         total: total.toString(),
         wheel_info: wheel_info

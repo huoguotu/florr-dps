@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DPS Build Analyzer v2.6.0</title>
+    <title>DPS Build Analyzer v3.0.1</title>
     <!-- 使用本地准备好的 favicon.png -->
     <link rel="icon" type="image/png" href="favicon.png">
 
@@ -67,7 +67,7 @@
 
         .form-grid-1 {
             display: grid;
-            grid-template-columns: repeat(6, 1fr);
+            grid-template-columns: repeat(8, 1fr);
             gap: 16px;
             margin-bottom: 16px;
         }
@@ -124,6 +124,22 @@
 
         .form-group input:focus, .form-group select:focus {
             border-color: var(--primary);
+        }
+
+        .form-hint {
+            display: none;
+            margin-top: 6px;
+            padding: 6px 10px;
+            font-size: 12px;
+            line-height: 1.5;
+            color: #fbbf24;
+            background-color: rgba(251, 191, 36, 0.08);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+            border-radius: 6px;
+        }
+
+        .form-hint.visible {
+            display: block;
         }
 
         .checkbox-container {
@@ -303,6 +319,12 @@
         .dps-table .col-total {
             color: var(--highlight);
             font-weight: bold;
+        }
+
+        .dps-table .type-row td {
+            padding: 5px 16px;
+            font-size: 11px;
+            color: var(--text-muted);
         }
 
         .extra-info {
@@ -486,6 +508,24 @@
     <div class="modal-content">
         <span class="close-btn" onclick="toggleModal()">&times;</span>
         <h2>更新日志</h2>
+        <h3>v3.0.1 (2026.12.10)</h3>
+        <ul>
+            <li><code>sawblade</code> 系列花瓣攻击力下调 5%（m / u / s / q 四档同步）</li>
+            <li>修复已知问题</li>
+        </ul>
+        <h3>v3.0.0 (2026.12.10)</h3>
+        <ul>
+            <li>新增 6 种伤害属性（Normal / Poison / Lightning / Blunt / Pierce / Soft）与 4 种抗伤属性（Normal / Armored / Tough / Soft）</li>
+            <li>花瓣对生物、生物对花瓣的伤害均按属性倍率结算（<code>0.5x</code> / <code>0.7x</code> / <code>1x</code> / <code>1.3x</code>）</li>
+            <li>“生物”输入框会自动填充体伤、护甲、伤害属性与抗伤属性（属性为选择框）；结果表格新增“属性”行</li>
+            <li>修复已知问题</li>
+        </ul>
+        <h3>v2.7.0 (2026.12.10)</h3>
+        <ul>
+            <li>修复 <code>wheel</code> 模式下冷却恰为公转周期整数倍时，攻击范围角折算出现除零、DPS 异常偏高的问题</li>
+            <li>新增提示：<code>wheel</code> 模式下构筑同时包含 <code>sawblade</code> 与 <code>lentil</code> 时，推荐改用 <code>lentil</code> 模式并将 lentil 距离设为 168</li>
+            <li>修复已知问题</li>
+        </ul>
         <h3>v2.6.0 (2026.11.17)</h3>
         <ul>
             <li>新增“是否为花类”选项，并新增花类 dps 计算示例</li>
@@ -558,7 +598,7 @@
 
 <div class="container">
     <div class="header">
-        <h1>DPS Build Analyzer v2.6.0</h1>
+        <h1>DPS Build Analyzer v3.0.1</h1>
         <p>花瓣 / 天赋 / 生物体伤 / 生物护甲 → 各花瓣 DPS 与总 DPS</p>
     </div>
 
@@ -567,10 +607,11 @@
             <div class="form-group" style="grid-column: span 2;">
                 <label>花瓣（空格分隔，可加数量前缀）</label>
                 <input type="text" id="build" value="">
+                <div id="wheel-hint" class="form-hint" role="status"></div>
             </div>
 
             <div class="form-group">
-                <label>生物（自动填体伤/护甲）</label>
+                <label>生物（自动填体伤/护甲/属性）</label>
                 <input type="text" id="mob" value="" placeholder="例：utarget_dummy" autocomplete="off">
             </div>
 
@@ -594,6 +635,28 @@
                         <button type="button" class="btn-down" onclick="stepY(-1)" tabindex="-1">▼</button>
                     </div>
                 </div>
+            </div>
+
+            <div class="form-group">
+                <label>生物伤害属性</label>
+                <select id="mob-dmg">
+                    <option value="Normal" selected>Normal</option>
+                    <option value="Poison">Poison</option>
+                    <option value="Lightning">Lightning</option>
+                    <option value="Blunt">Blunt</option>
+                    <option value="Pierce">Pierce</option>
+                    <option value="Soft">Soft</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label>生物抗伤属性</label>
+                <select id="mob-body">
+                    <option value="Normal" selected>Normal</option>
+                    <option value="Armored">Armored</option>
+                    <option value="Tough">Tough</option>
+                    <option value="Soft">Soft</option>
+                </select>
             </div>
 
             <div class="form-group">
@@ -784,7 +847,7 @@
                     DPS”即可在下方表格输出各花瓣
                     DPS 以及总 DPS。</p>
                 <p>2. 右侧的“TP cost/lvl req”显示框会实时计算并展示当前所选天赋的 TP 消耗及对应等级。</p>
-                <p>3. 花瓣、天赋、生物体伤、生物护甲、是否为花类为必填项；模式可通过下拉框选择 "lentil"、"yy" 或 "wheel"，默认为
+                <p>3. 花瓣、天赋、生物体伤、生物护甲、生物伤害属性、生物抗伤属性、是否为花类为必填项；模式可通过下拉框选择 "lentil"、"yy" 或 "wheel"，默认为
                     "lentil"。</p>
                 <ul>
                     <li>模式为 "lentil" 或 "yy" 时，需在“lentil 距离”输入框填写数值（比如填 112 表示 2ulentil
@@ -795,7 +858,7 @@
                     </li>
                 </ul>
                 <p>4.
-                    “生物”输入框支持快捷输入生物名称，系统将自动填充对应的体伤、护甲以及是否为花类，手动修改体伤或护甲会自动清空该框。</p>
+                    “生物”输入框支持快捷输入生物名称，系统将自动填充对应的体伤、护甲、伤害属性、抗伤属性以及是否为花类，手动修改体伤或护甲会自动清空该框。</p>
             </div>
         </details>
 
@@ -856,7 +919,7 @@
         </details>
 
         <div class="author-info">
-            <p>版本：v2.6.0 | 更新于 2026.11.17</p>
+            <p>版本：v3.0.1 | 更新于 2026.12.10</p>
             <p>原作者：Hu0_gu0_4u31（florr：Huo_guo_tu31）</p>
         </div>
     </div>
@@ -1017,6 +1080,30 @@
             lentildisInput.disabled = false;
             lentildisContainer.classList.remove('disabled');
         }
+
+        updateWheelHint();
+    }
+
+    // --- wheel 模式下 sawblade + lentil 的提示 ---
+    // sawblade 支持 u/q/s 三档（s 前缀可省略，即 sawblade = ssawblade），允许数量前缀与 "_" 结尾
+    const HINT_SAWBLADE_RE = /^\d*(?:s|u|q)?sawblade_?$/;
+    const HINT_LENTIL_RE = /^\d*(?:m|u|q|s)?lentil_?$/;
+
+    function updateWheelHint() {
+        const hintEl = document.getElementById('wheel-hint');
+        if (!hintEl) return;
+
+        const tokens = document.getElementById('build').value
+            .trim().toLowerCase().split(/\s+/).filter(Boolean);
+        const isWheel = document.getElementById('mode').value === 'wheel';
+        const hasSawblade = tokens.some(t => HINT_SAWBLADE_RE.test(t));
+        const hasLentil = tokens.some(t => HINT_LENTIL_RE.test(t));
+
+        const show = isWheel && hasSawblade && hasLentil;
+        hintEl.textContent = show
+            ? '计算sawblade wheel的精确dps推荐使用lentil模式，并将lentil距离设为168'
+            : '';
+        hintEl.classList.toggle('visible', show);
     }
 
     function stepAngle(dir) {
@@ -1045,13 +1132,16 @@
         const mobInput = document.getElementById('mob');
         const isFlowerInput = document.getElementById('is_flower');
 
-        // 监听生物名称输入
+        // 监听生物名称输入：体伤、护甲、花类标记、伤害属性、抗伤属性一起自动填充
         mobInput.addEventListener('input', function() {
             let val = mobInput.value.trim();
             if (MOB_MAP[val]) {
                 xInput.value = MOB_MAP[val].x;
                 yInput.value = MOB_MAP[val].y;
                 isFlowerInput.checked = (MOB_MAP[val].z === 1);
+                const info = getMobTypeInfo(val);
+                document.getElementById('mob-dmg').value = info.atk;
+                document.getElementById('mob-body').value = info.body;
             }
         });
 
@@ -1064,6 +1154,9 @@
         yInput.addEventListener('input', function() {
             mobInput.value = '';
         });
+
+        // 构筑输入变化时刷新 wheel 提示
+        document.getElementById('build').addEventListener('input', updateWheelHint);
 
         xInput.addEventListener('keydown', function(e) {
             if (e.key === 'ArrowUp') { e.preventDefault(); stepX(1); }
@@ -1240,7 +1333,8 @@
                 ];
                 const talent = tValues.join(' ');
 
-                const result = analyze_for_web(build, talent, x, y, z, mode, lentildis, rotspeed, angle);
+                const result = analyze_for_web(build, talent, x, y, z, mode, lentildis, rotspeed, angle,
+            '', document.getElementById('mob-dmg').value, document.getElementById('mob-body').value);
 
                 if (result.error) {
                     outputDiv.innerHTML = `<span style="color: #ef4444;">计算错误：${result.error}</span>`;
@@ -1270,11 +1364,24 @@
 
         html += `<tr>`;
         html += `<th>花瓣</th>`;
-        data.builds.forEach(b => {
-            html += `<th>${b}</th>`;
+        data.builds.forEach((b, i) => {
+            const t = (data.types && data.types[i]) || "";
+            const bd = (data.bodies && data.bodies[i]) || "";
+            const tip = bd ? `伤害属性：${t} ｜ 抗伤属性：${bd}` : `伤害属性：${t}`;
+            html += `<th title="${tip}">${b}</th>`;
         });
         html += `<th class="col-total">总计</th>`;
         html += `</tr>`;
+
+        if (data.types && data.types.length) {
+            html += `<tr class="type-row">`;
+            html += `<td>属性</td>`;
+            data.types.forEach(t => {
+                html += `<td>${t}</td>`;
+            });
+            html += `<td class="col-total"></td>`;
+            html += `</tr>`;
+        }
 
         html += `<tr>`;
         html += `<td>DPS</td>`;
