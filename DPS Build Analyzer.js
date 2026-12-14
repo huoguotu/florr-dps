@@ -34,7 +34,7 @@ const DAMAGE_TYPE_NAMES = ["Normal", "Poison", "Lightning", "Blunt", "Pierce", "
 const BODY_TYPE_NAMES = ["Normal", "Armored", "Tough", "Soft"];
 
 const TYPE_MULT = {
-    Normal:    { Normal: 1,   Armored: 0.7, Tough: 1,   Soft: 1 },
+    Normal:    { Normal: 1,   Armored: 1,   Tough: 1,   Soft: 1 },
     Poison:    { Normal: 1,   Armored: 0.7, Tough: 0.7, Soft: 1.3 },
     Lightning: { Normal: 1,   Armored: 1,   Tough: 1,   Soft: 1.3 },
     Blunt:     { Normal: 1,   Armored: 1.3, Tough: 0.7, Soft: 1 },
@@ -42,20 +42,39 @@ const TYPE_MULT = {
     Soft:      { Normal: 1,   Armored: 0.5, Tough: 0.7, Soft: 1 }
 };
 
+// 名称归一化：小写、括号/空格/连字符 → 下划线，去掉首尾多余下划线与数量前缀
+// 这样 "Hel Spider" / "Spider-Hel" / "spider_hel" 会落到同一个 key
+function normTypeKey(s) {
+    return String(s || "").toLowerCase().trim()
+        .replace(/\(/g, "_")
+        .replace(/\)/g, "")
+        .replace(/[\s\-]+/g, "_")
+        .replace(/_+/g, "_")
+        .replace(/^_+|_+$/g, "")
+        .replace(/^\d+/, "");
+}
+
 // 花瓣：["伤害属性", "抗伤属性"]。未收录的花瓣按 Normal / Normal 处理。
+// 后缀定语（Cactus-Magic、Stinger-Blood、Leaf-Dead 等）同时收录两种语序。
 const PETAL_TYPES = {
     // Normal
     rock: ["Normal", "Armored"],
-    // Poison（毒伤单独结算，本体伤害另算）
+    fossil: ["Normal", "Normal"],            // Unique 限定，固定护甲（见 fossilDps）
+    // Poison（本体伤害另算：grapes/iris 本体 soft，pincer 本体 pierce，uranium 只有毒伤）
     uranium: ["Poison", "Normal"],
-    privet: ["Poison", "Normal"],
+    privet: ["Poison", "Normal"],            // 纯毒伤，整列吃 Poison 倍率
+    grapes: ["Soft", "Normal"],
+    iris: ["Soft", "Normal"],
+    pincer: ["Pierce", "Normal"],
     // Lightning
-    blueberries: ["Lightning", "Normal"],
+    battery: ["Lightning", "Normal"],        // 电伤统一按 Lightning 属性
     laser: ["Lightning", "Normal"],          // 默认 = 电伤（laser_1 同此）
     laser_0: ["Soft", "Normal"],             // laser 本体伤害
     lightning: ["Lightning", "Normal"],
     mjolnir: ["Lightning", "Normal"],
-    "web(electric)": ["Lightning", "Normal"],
+    web_electric: ["Lightning", "Normal"],   // Web-Electric / Web-E / web(electric)
+    electric_web: ["Lightning", "Normal"],
+    web_e: ["Lightning", "Normal"],
     web: ["Soft", "Normal"],
     // Blunt
     bone: ["Blunt", "Tough"],
@@ -69,27 +88,29 @@ const PETAL_TYPES = {
     moon: ["Blunt", "Armored"],
     pearl: ["Blunt", "Armored"],
     plank: ["Blunt", "Tough"],
-    shell: ["Blunt", "Armored"],
     // Pierce
     bur: ["Pierce", "Normal"],
     cactus: ["Pierce", "Tough"],
     cactus_magic: ["Pierce", "Tough"],
-    carrot: ["Pierce", "Normal"],
+    magic_cactus: ["Pierce", "Tough"],
+    carrot: ["Normal", "Soft"],
     claw: ["Pierce", "Normal"],
     coral: ["Pierce", "Normal"],
-    bgg: ["Pierce", "Armored"],
+    egg_beetle: ["Pierce", "Armored"],
+    beetle_egg: ["Pierce", "Armored"],
     egg_b: ["Pierce", "Armored"],
+    bgg: ["Pierce", "Armored"],
     fang: ["Pierce", "Normal"],
     fragment: ["Pierce", "Normal"],
     glass: ["Pierce", "Normal"],
     missile: ["Pierce", "Normal"],
-    "missile(mecha)": ["Pierce", "Normal"],
-    "missile(magic)": ["Pierce", "Normal"],
-    sawblade: ["Pierce", "Normal"],
+    missile_mecha: ["Pierce", "Normal"],
+    mecha_missile: ["Pierce", "Normal"],
+    sawblade: ["Pierce", "Normal"],          // 新列表未收录，暂保留原属性
     stinger: ["Pierce", "Normal"],
-    "stinger(blood)": ["Pierce", "Normal"],
-    "stinger(magic)": ["Pierce", "Normal"],
-    triangle: ["Pierce", "Normal"],
+    stinger_blood: ["Pierce", "Normal"],
+    blood_stinger: ["Pierce", "Normal"],
+    triangle: ["Pierce", "Normal"],          // 新列表未收录，暂保留原属性
     // Soft
     bean: ["Soft", "Normal"],
     broccoli: ["Soft", "Normal"],
@@ -99,13 +120,14 @@ const PETAL_TYPES = {
     dahlia: ["Soft", "Normal"],
     dandelion: ["Soft", "Normal"],
     dust: ["Soft", "Normal"],
-    grapes: ["Soft", "Normal"],
-    iris: ["Soft", "Normal"],
-    jelly: ["Soft", "Normal"],
+    jelly: ["Soft", "Soft"],                 // 本体抗伤属性为 Soft
     leaf: ["Soft", "Normal"],
-    "leaf(dead)": ["Soft", "Normal"],
-    "leaf(golden)": ["Soft", "Normal"],
-    "leaf(magic)": ["Soft", "Normal"],
+    leaf_dead: ["Soft", "Normal"],
+    dead_leaf: ["Soft", "Normal"],
+    leaf_golden: ["Soft", "Normal"],
+    golden_leaf: ["Soft", "Normal"],
+    leaf_magic: ["Soft", "Normal"],
+    magic_leaf: ["Soft", "Normal"],
     orange: ["Soft", "Normal"],
     peas: ["Soft", "Normal"],
     pollen: ["Soft", "Normal"],
@@ -116,7 +138,6 @@ const PETAL_TYPES = {
     soil: ["Soft", "Normal"],
     starfish: ["Soft", "Normal"],
     stick: ["Soft", "Normal"],
-    stick_magic: ["Soft", "Normal"],
     tomato: ["Soft", "Normal"],
     yucca: ["Soft", "Normal"],
     // 构筑里常用的缩写（gl / dl 系列）
@@ -125,51 +146,66 @@ const PETAL_TYPES = {
 };
 
 // 生物：[抗伤属性, 伤害属性]。未收录的生物按 Normal / Normal 处理。
+// 后缀定语（Hel Spider、Crab-Mecha 等）同时收录两种语序。
 const MOB_TYPES = {
     target_dummy: ["Normal", "Normal"],
 
     // Normal 抗伤
+    ant_egg: ["Normal", "Blunt"],
+    baby_termite: ["Normal", "Blunt"],
+    fire_ant_egg: ["Normal", "Blunt"],
     hornet: ["Normal", "Pierce"],
     sandstorm: ["Normal", "Soft"],
+    soldier_termite: ["Normal", "Blunt"],
     spider: ["Normal", "Pierce"],
-    wasp: ["Normal", "Pierce"],
-    hel_wasp: ["Normal", "Pierce"],
+    spider_hel: ["Normal", "Pierce"],
     hel_spider: ["Normal", "Pierce"],
+    termite_egg: ["Normal", "Blunt"],
+    wasp: ["Normal", "Pierce"],
+    wasp_hel: ["Normal", "Pierce"],
+    hel_wasp: ["Normal", "Pierce"],
+    worker_termite: ["Normal", "Blunt"],
 
     // Armored 抗伤
     assembler: ["Armored", "Blunt"],
     barrel: ["Armored", "Blunt"],
     beetle: ["Armored", "Pierce"],
-    crab: ["Armored", "Pierce"],
-    mecha_crab: ["Armored", "Pierce"],
-    crab_mecha: ["Armored", "Pierce"],
+    beetle_hel: ["Armored", "Pierce"],
+    hel_beetle: ["Armored", "Pierce"],
+    beetle_mummy: ["Armored", "Pierce"],
+    mummy_beetle: ["Armored", "Pierce"],
+    beetle_pharaoh: ["Armored", "Pierce"],
+    pharaoh_beetle: ["Armored", "Pierce"],
+    crab: ["Armored", "Blunt"],
+    crab_mecha: ["Armored", "Blunt"],
+    mecha_crab: ["Armored", "Blunt"],
+    leafbug: ["Armored", "Normal"],
     mecha_flower: ["Armored", "Blunt"],
-    rock: ["Armored", "Blunt"],
+    flower_mecha: ["Armored", "Blunt"],
+    rock: ["Armored", "Normal"],
     scorpion: ["Armored", "Pierce"],
-    shell: ["Armored", "Normal"],
-    mecha_spider: ["Armored", "Normal"],
-    spider_mecha: ["Armored", "Normal"],
+    shell: ["Armored", "Blunt"],
+    spider_mecha: ["Armored", "Lightning"],
+    mecha_spider: ["Armored", "Lightning"],
     tomb: ["Armored", "Blunt"],
-    mecha_wasp: ["Armored", "Pierce"],
     wasp_mecha: ["Armored", "Pierce"],
+    mecha_wasp: ["Armored", "Pierce"],
 
     // Tough 抗伤
     ant_hole: ["Tough", "Normal"],
-    bush: ["Tough", "Soft"],
     cactus: ["Tough", "Pierce"],
     digger: ["Tough", "Blunt"],
     garbage: ["Tough", "Normal"],
     roach: ["Tough", "Normal"],
     starfish: ["Tough", "Normal"],
-    termite_overmind: ["Tough", "Normal"],
+    termite_overmind: ["Tough", "Blunt"],
 
     // Soft 抗伤
-    ant_egg: ["Soft", "Soft"],
     bubble: ["Soft", "Soft"],
-    bumble_bee: ["Soft", "Normal"],
+    bush: ["Soft", "Soft"],
     bee: ["Soft", "Pierce"],
+    bumble_bee: ["Soft", "Normal"],          // 新列表未收录，暂保留
     dandelion: ["Soft", "Soft"],
-    fire_ant_egg: ["Soft", "Soft"],
     firefly: ["Soft", "Soft"],
     magic_firefly: ["Soft", "Soft"],
     fly: ["Soft", "Normal"],
@@ -178,19 +214,19 @@ const MOB_TYPES = {
     mantis: ["Soft", "Pierce"],
     moth: ["Soft", "Soft"],
     sponge: ["Soft", "Soft"],
-    termite_egg: ["Soft", "Soft"],
     worm: ["Soft", "Normal"],
 
-    // 初始种未收录时按 Normal 处理
-    leafbug: ["Normal", "Normal"],
-    golden_leafbug: ["Normal", "Normal"]
+    // 初始种未收录时按 Normal 处理（golden_leafbug 遵从 leafbug）
+    golden_leafbug: ["Armored", "Normal"]
 };
 
 // 花瓣 token → 属性；支持数量前缀已展开、稀有度前缀（m/u/s/q）、"_" 结尾、"_数字" 分支后缀
 function petalTypesOf(token) {
-    let t = String(token || "").toLowerCase();
-    const variants = [t, t.replace(/_+$/, ""), t.replace(/_\d+$/, "")];
+    const base = normTypeKey(token);
+    if (!base) return ["Normal", "Normal"];
+    const variants = [base, base.replace(/_+$/, ""), base.replace(/_\d+$/, "")];
     for (const v of variants) {
+        if (!v) continue;
         if (PETAL_TYPES[v]) return PETAL_TYPES[v];
         if (v.length > 1 && "musq".indexOf(v[0]) !== -1) {
             const rest = v.slice(1);
@@ -200,9 +236,9 @@ function petalTypesOf(token) {
     return ["Normal", "Normal"];
 }
 
-// 生物名 → 属性；支持稀有度前缀（m/u/s/q）
+// 生物名 → 属性；支持稀有度前缀（m/u/s/q）与两种定语语序
 function mobTypesOf(name) {
-    let n = String(name || "").trim().toLowerCase();
+    const n = normTypeKey(name);
     if (!n) return ["Normal", "Normal"];
     if (MOB_TYPES[n]) return MOB_TYPES[n];
     if (n.length > 1 && "musq".indexOf(n[0]) !== -1 && MOB_TYPES[n.slice(1)]) return MOB_TYPES[n.slice(1)];
@@ -261,9 +297,11 @@ function d(pd, ph = 1, typ = "", spe = 0.0) {
         return res;
     }
     if (typ === "claw") {
-        if (big) return bigDmgSum(ph, step, factor, spe * dmgMult - ea);
+        // claw 的额外伤害是 Normal 属性，只有本体伤害吃 pierce 倍率
+        const bonus = spe * TYPE_MULT.Normal[mobBodyType];
+        if (big) return bigDmgSum(ph, step, factor, bonus - ea);
         while (m > 0) {
-            res += Math.max(0, (pd * m / ph + spe) * dmgMult - ea);
+            res += Math.max(0, pd * m / ph * dmgMult + bonus - ea);
             m -= step;
         }
         return res;
@@ -291,9 +329,23 @@ function d(pd, ph = 1, typ = "", spe = 0.0) {
 function h(ph) { return ph * (petalhealth + 0.15 * mdl + 0.3 * udl + 0.45 * dl + 0.6 * qdl); }
 function mh(ph) { return ph * summoner; }
 function fx(x) { return x <= 13 ? 0 : 0.0003664 * (x - 13.06); }
-function r(rel, ph = 1) {
+// Fossil：固定护甲 20995.2，不会随碰撞衰减（与 bone 的护甲不同）
+// 当每次接触的有效体伤 <= 护甲时花瓣永远打不完，此时 DPS = 单次伤害（扣生物护甲）× 250 次/秒
+// 否则按生命周期总伤害 / 冷却计算（冷却里的一帧十判时间用实际接触次数）
+function fossilDps(pd, ph, armor) {
+    const step = ed * takenMult;
+    const hitDmg = Math.max(0, pd * dmgMult - ea);
+    const perHit = step - armor;
+    if (perHit <= 0) return hitDmg * 250;
+    const hits = Math.ceil(ph / perHit);
+    const total = bigDmgSum(ph, perHit, pd * dmgMult / ph, -ea);
+    return total / r(10, 1, hits);
+}
+
+function r(rel, ph = 1, hits = null) {
     let res = rnd(rel * reload * (0.825 ** ugl) * (0.8 ** gl) * (0.775 ** qgl) * (1.05 ** (mdl + udl + dl + qdl)));
-    res += Math.floor(Math.ceil(ph / Math.max(1e-9, ed * takenMult)) / 10) * (1 / 25);
+    const n = hits === null ? Math.ceil(ph / Math.max(1e-9, ed * takenMult)) : hits;
+    res += Math.floor(n / 10) * (1 / 25);
     res += fx(dis);
     return res;
 }
@@ -324,37 +376,39 @@ function cal(petal) {
     if (f("basic") || f("clover") || f("salt") || f("soil") || f("talisman") || f("yinyang")) return d(21870, h(21870))/r(2.5, h(21870));
     if (f("qbasic") || f("qclover") || f("qsalt") || f("qsoil") || f("qtalisman") || f("qyinyang") || f("tbasic")) return d(65610, h(65610))/r(2.5, h(65610));
 
-    if (f("mbattery")) return 8748*7/(r(2.5)+0.1);
-    if (petal.startsWith("mbattery_") || petal.startsWith("smbattery_")) return 8748*t()/(r(2.5)+0.1);
-    if (f("ubattery")) return 26244*8/(r(2.5)+0.1);
-    if (petal.startsWith("ubattery_") || petal.startsWith("subattery_")) return 26244*t()/(r(2.5)+0.1);
-    if (f("battery")) return 78732*9/(r(2.5)+0.1);
-    if (petal.startsWith("battery_") || petal.startsWith("sbattery_")) return 78732*t()/(r(2.5)+0.1);
-    if (f("qbattery")) return 236196*10/(r(2.5)+0.1);
-    if (petal.startsWith("qbattery_") || petal.startsWith("sqbattery_")) return 236196*t()/(r(2.5)+0.1);
+    if (f("fossil") || f("qfossil")) return fossilDps(32805, h(669222), 20995.2);
 
-    if (f("mbean") || f("mbean_0")) return d(4860, h(2916))/r(2, h(2916));
-    if (f("mbean_1")) return d(7290, h(2916))/r(2, h(2916));
-    if (f("ubean") || f("ubean_0")) return d(14580, h(8748))/r(2, h(8748));
-    if (f("ubean_1")) return d(21870, h(8748))/r(2, h(8748));
-    if (f("bean") || f("bean_0")) return d(43740, h(26244))/r(2, h(26244));
-    if (f("bean_1")) return d(65610, h(26244))/r(2, h(26244));
-    if (f("qbean") || f("qbean_0")) return d(131220, h(78732))/r(2, h(78732));
-    if (f("qbean_1")) return d(196830, h(78732))/r(2, h(78732));
+    if (f("mbattery")) return 8748*7/(r(2.5)+0.1) * dmgMult;
+    if (petal.startsWith("mbattery_") || petal.startsWith("smbattery_")) return 8748*t()/(r(2.5)+0.1) * dmgMult;
+    if (f("ubattery")) return 26244*8/(r(2.5)+0.1) * dmgMult;
+    if (petal.startsWith("ubattery_") || petal.startsWith("subattery_")) return 26244*t()/(r(2.5)+0.1) * dmgMult;
+    if (f("battery")) return 78732*9/(r(2.5)+0.1) * dmgMult;
+    if (petal.startsWith("battery_") || petal.startsWith("sbattery_")) return 78732*t()/(r(2.5)+0.1) * dmgMult;
+    if (f("qbattery")) return 236196*10/(r(2.5)+0.1) * dmgMult;
+    if (petal.startsWith("qbattery_") || petal.startsWith("sqbattery_")) return 236196*t()/(r(2.5)+0.1) * dmgMult;
+
+    if (f("mbean") || f("mbean_0")) return d(6075, h(2916))/r(2, h(2916));
+    if (f("mbean_1")) return d(9112.5, h(2916))/r(2, h(2916));
+    if (f("ubean") || f("ubean_0")) return d(18225, h(8748))/r(2, h(8748));
+    if (f("ubean_1")) return d(27337.5, h(8748))/r(2, h(8748));
+    if (f("bean") || f("bean_0")) return d(54675, h(26244))/r(2, h(26244));
+    if (f("bean_1")) return d(82012.5, h(26244))/r(2, h(26244));
+    if (f("qbean") || f("qbean_0")) return d(164025, h(78732))/r(2, h(78732));
+    if (f("qbean_1")) return d(246037.5, h(78732))/r(2, h(78732));
 
     if (f("mbone")) return d(3402, h(2430), "bone", 2430)/r(2.5, h(2430)+4860);
     if (f("ubone")) return d(10206, h(7290), "bone", 7290)/r(2.5, h(7290)+14580);
     if (f("bone")) return d(30618, h(21870), "bone", 21870)/r(2.5, h(21870)+43740);
     if (f("qbone")) return d(91854, h(65610), "bone", 65610)/r(2.5, h(65610)+131220);
 
-    if (f("mbroccoli") || f("mbroccoli_0")) return d(3645, h(2430))/r(2.8, h(2430));
-    if (f("mbroccoli_1") || f("mbroccoli_2") || f("mbroccoli_3")) return (d(3645, h(2430))+d(1215, h(810)))/r(2.8, h(2430))*t();
-    if (f("ubroccoli") || f("ubroccoli_0")) return d(10935, h(7290))/r(2.8, h(7290));
-    if (f("ubroccoli_1") || f("ubroccoli_2") || f("ubroccoli_3")) return (d(10935, h(7290))+d(3645, h(2430)))/r(2.8, h(7290))*t();
-    if (f("broccoli") || f("broccoli_0")) return d(32805, h(21870))/r(2.8, h(21870));
-    if (f("broccoli_1") || f("broccoli_2") || f("broccoli_3")) return (d(32805, h(21870))+d(10935, h(7290)))/r(2.8, h(21870))*t();
-    if (f("qbroccoli") || f("qbroccoli_0")) return d(98415, h(65610))/r(2.8, h(65610));
-    if (f("qbroccoli_1") || f("qbroccoli_2") || f("qbroccoli_3")) return (d(98415, h(65610))+d(32805, h(21870)))/r(2.8, h(65610))*t();
+    if (f("mbroccoli") || f("mbroccoli_0")) return d(4556.25, h(2430))/r(2.8, h(2430));
+    if (f("mbroccoli_1") || f("mbroccoli_2") || f("mbroccoli_3")) return (d(4556.25, h(2430))+d(1518.75, h(810)))/r(2.8, h(2430))*t();
+    if (f("ubroccoli") || f("ubroccoli_0")) return d(13668.75, h(7290))/r(2.8, h(7290));
+    if (f("ubroccoli_1") || f("ubroccoli_2") || f("ubroccoli_3")) return (d(13668.75, h(7290))+d(4556.25, h(2430)))/r(2.8, h(7290))*t();
+    if (f("broccoli") || f("broccoli_0")) return d(41006.25, h(21870))/r(2.8, h(21870));
+    if (f("broccoli_1") || f("broccoli_2") || f("broccoli_3")) return (d(41006.25, h(21870))+d(13668.75, h(7290)))/r(2.8, h(21870))*t();
+    if (f("qbroccoli") || f("qbroccoli_0")) return d(123018.75, h(65610))/r(2.8, h(65610));
+    if (f("qbroccoli_1") || f("qbroccoli_2") || f("qbroccoli_3")) return (d(123018.75, h(65610))+d(41006.25, h(21870)))/r(2.8, h(65610))*t();
 
     if (f("mbur")) return d(1215, h(1215))/r(2, h(1215));
     if (f("ubur")) return d(3645, h(3645))/r(2, h(3645));
@@ -371,14 +425,14 @@ function cal(petal) {
     if (f("card")) return (d(10935, h(65610))/r(2.5, h(65610))+d(21870, h(54675))/r(2.5, h(54675))+d(32805, h(43740))/r(2.5, h(43740))+d(43740, h(32805))/r(2.5, h(32805)))/4;
     if (f("qcard")) return (d(32805, h(196830))/r(2.5, h(196830))+d(65610, h(164025))/r(2.5, h(164025))+d(98415, h(131220))/r(2.5, h(131220))+d(131220, h(98415))/r(2.5, h(98415)))/4;
 
-    if (f("mcarrot_0")) return d(4374/5, h(4374))/r(1, h(4374));
-    if (f("mcarrot") || f("mcarrot_1")) return d(4374, h(4374))/(r(1, h(4374))+0.5);
-    if (f("ucarrot_0")) return d(13122/5, h(13122))/r(1, h(13122));
-    if (f("ucarrot") || f("ucarrot_1")) return d(13122, h(13122))/(r(1, h(13122))+0.5);
-    if (f("carrot_0")) return d(39366/5, h(39366))/r(1, h(39366));
-    if (f("carrot") || f("carrot_1")) return d(39366, h(39366))/(r(1, h(39366))+0.5);
-    if (f("qcarrot_0")) return d(118098/5, h(118098))/r(1, h(118098));
-    if (f("qcarrot") || f("qcarrot_1") || f("carrot_1")) return d(118098, h(118098))/(r(1, h(118098))+0.5);
+    if (f("mcarrot_0")) return d(4860/5, h(4374))/r(1, h(4374));
+    if (f("mcarrot") || f("mcarrot_1")) return d(4860, h(4374))/(r(1, h(4374))+0.5);
+    if (f("ucarrot_0")) return d(14580/5, h(13122))/r(1, h(13122));
+    if (f("ucarrot") || f("ucarrot_1")) return d(14580, h(13122))/(r(1, h(13122))+0.5);
+    if (f("carrot_0")) return d(43740/5, h(39366))/r(1, h(39366));
+    if (f("carrot") || f("carrot_1")) return d(43740, h(39366))/(r(1, h(39366))+0.5);
+    if (f("qcarrot_0")) return d(131220/5, h(118098))/r(1, h(118098));
+    if (f("qcarrot") || f("qcarrot_1") || f("carrot_1")) return d(131220, h(118098))/(r(1, h(118098))+0.5);
 
     if (f("mchip")) return d(1701, h(243))*10/(r(2.5, h(243))+0.9**10/(1-0.9**10)*0.04);
     if (f("uchip")) return d(5103, h(729))*10/(r(2.5, h(729))+0.9**10/(1-0.9**10)*0.04);
@@ -404,14 +458,14 @@ function cal(petal) {
     if (f("qclaw_0")) return d(32805, h(65610))/r(3.5, h(65610));
     if (f("qclaw") || f("qclaw_1")) return d(32805, h(65610), "claw", 656100)/r(3.5, h(65610));
 
-    if (f("mclay") || f("mclay_0")) return d(1215, h(2430))/r(2, h(2430));
-    if (f("mclay_1")) return d(24300, h(2430))/r(2, h(2430));
-    if (f("uclay") || f("uclay_0")) return d(3645, h(7290))/r(2, h(7290));
-    if (f("uclay_1")) return d(72900, h(7290))/r(2, h(7290));
-    if (f("clay") || f("clay_0")) return d(10935, h(21870))/r(2, h(21870));
-    if (f("clay_1")) return d(218700, h(21870))/r(2, h(21870));
-    if (f("qclay") || f("qclay_0")) return d(32805, h(65610))/r(2, h(65610));
-    if (f("qclay_1")) return d(656100, h(65610))/r(2, h(65610));
+    if (f("mclay") || f("mclay_0")) return d(1518.75, h(2430))/r(2, h(2430));
+    if (f("mclay_1")) return d(30375, h(2430))/r(2, h(2430));
+    if (f("uclay") || f("uclay_0")) return d(4556.25, h(7290))/r(2, h(7290));
+    if (f("uclay_1")) return d(91125, h(7290))/r(2, h(7290));
+    if (f("clay") || f("clay_0")) return d(13668.75, h(21870))/r(2, h(21870));
+    if (f("clay_1")) return d(273375, h(21870))/r(2, h(21870));
+    if (f("qclay") || f("qclay_0")) return d(41006.25, h(65610))/r(2, h(65610));
+    if (f("qclay_1")) return d(820125, h(65610))/r(2, h(65610));
 
     if (f("mcog")) return d(4617, h(3159))/r(2.5, h(3159));
     if (f("ucog")) return d(13851, h(9477))/r(2.5, h(9477));
@@ -433,10 +487,10 @@ function cal(petal) {
     if (f("corn")) return d(17496, h(437400))/r(7, h(437400));
     if (f("qcorn")) return d(52488, h(1312200))/r(7, h(1312200));
 
-    if (f("mdandelion")) return d(648, h(648))/r(1, h(648))*(3+dup);
-    if (f("udandelion")) return d(1944, h(1944))/r(1, h(1944))*(3+dup);
-    if (f("dandelion")) return d(5832, h(5832))/r(1, h(5832))*(3+dup);
-    if (f("qdandelion")) return d(17496, h(17496))/r(1, h(17496))*(3+dup);
+    if (f("mdandelion")) return d(810, h(648))/r(1, h(648))*(3+dup);
+    if (f("udandelion")) return d(2430, h(1944))/r(1, h(1944))*(3+dup);
+    if (f("dandelion")) return d(7290, h(5832))/r(1, h(5832))*(3+dup);
+    if (f("qdandelion")) return d(21870, h(17496))/r(1, h(17496))*(3+dup);
 
     if (f("mdice")) return d(2430*(2.7+1.36*luck), h(2430))/r(2.5, h(2430));
     if (f("udice")) return d(7290*(2.7+1.36*luck), h(7290))/r(2.5, h(7290));
@@ -448,10 +502,10 @@ function cal(petal) {
     if (f("domino")) return (d(0, h(34992))*7+d(2187, h(34992))+d(2187*2, h(34992))+d(2187*3, h(34992))+d(2187*4, h(34992))*2+d(2187*5, h(34992))+d(2187*6, h(34992))*2+d(2187*8, h(34992))+d(2187*9, h(34992))+d(2187*10, h(34992))+d(2187*12, h(34992))*2+d(2187*15, h(34992))+d(2187*16, h(34992))+d(2187*18, h(34992))+d(2187*20, h(34992))+d(2187*24, h(34992))+d(2187*25, h(34992))+d(2187*30, h(34992))+d(2187*36, h(34992)))/28/r(1.0, h(34992));
     if (f("qdomino")) return (d(0, h(104976))*7+d(6561, h(104976))+d(6561*2, h(104976))+d(6561*3, h(104976))+d(6561*4, h(104976))*2+d(6561*5, h(104976))+d(6561*6, h(104976))*2+d(6561*8, h(104976))+d(6561*9, h(104976))+d(6561*10, h(104976))+d(6561*12, h(104976))*2+d(6561*15, h(104976))+d(6561*16, h(104976))+d(6561*18, h(104976))+d(6561*20, h(104976))+d(6561*24, h(104976))+d(6561*25, h(104976))+d(6561*30, h(104976))+d(6561*36, h(104976)))/28/r(1.0, h(104976));
 
-    if (f("mdust")) return d(1053, h(405))/r(0.8, h(405))*(3+dup);
-    if (f("udust")) return d(3159, h(1215))/r(0.8, h(1215))*(3+dup);
-    if (f("dust")) return d(9477, h(3645))/r(0.8, h(3645))*(3+dup);
-    if (f("qdust")) return d(28431, h(10935))/r(0.8, h(10935))*(3+dup);
+    if (f("mdust")) return d(1316.25, h(405))/r(0.8, h(405))*(3+dup);
+    if (f("udust")) return d(3948.75, h(1215))/r(0.8, h(1215))*(3+dup);
+    if (f("dust")) return d(11846.25, h(3645))/r(0.8, h(3645))*(3+dup);
+    if (f("qdust")) return d(35538.75, h(10935))/r(0.8, h(10935))*(3+dup);
 
     if (f("magg")) return d(1458, mh(60750), "summon")/mr(60, mh(60750))*(4+dup);
     if (f("uagg")) return d(4374, mh(182250), "summon")/mr(60, mh(182250))*(4+dup);
@@ -483,14 +537,14 @@ function cal(petal) {
     if (f("glass")) return d(48114);
     if (f("qglass")) return d(144342);
 
-    if (f("mgrapes") || f("mgrapes_0")) return d(729, h(1215))/r(1.5, h(1215));
-    if (f("mgrapes_1") || f("mgrapes_2") || f("mgrapes_3") || f("mgrapes_4") || f("mgrapes_5") || f("mgrapes_6")) return d(729, h(1215))/r(1.5, h(1215)+0.5)*t()+(6075/0.7)*poison*(t()-1)*poMult;
-    if (f("ugrapes") || f("ugrapes_0")) return d(2187, h(3645))/r(1.5, h(3645));
-    if (f("ugrapes_1") || f("ugrapes_2") || f("ugrapes_3") || f("ugrapes_4") || f("ugrapes_5") || f("ugrapes_6")) return d(2187, h(3645))/r(1.5, h(3645)+0.5)*t()+(18225/0.7)*poison*(t()-1)*poMult;
-    if (f("grapes") || f("grapes_0")) return d(6561, h(10935))/r(1.5, h(10935));
-    if (f("grapes_1") || f("grapes_2") || f("grapes_3") || f("grapes_4") || f("grapes_5") || f("grapes_6")) return d(6561, h(10935))/r(1.5, h(10935)+0.5)*t()+(54675/0.7)*poison*(t()-1)*poMult;
-    if (f("qgrapes") || f("qgrapes_0")) return d(19683, h(32805))/r(1.5, h(32805))+(164025/0.7)*poison*poMult;
-    if (f("qgrapes_1") || f("qgrapes_2") || f("qgrapes_3") || f("qgrapes_4") || f("qgrapes_5") || f("qgrapes_6")) return d(19683, h(32805))/r(1.5, h(32805)+0.5)*t()+(164025/0.7)*poison*(t()-1)*poMult;
+    if (f("mgrapes") || f("mgrapes_0")) return d(911.25, h(1215))/r(1.5, h(1215));
+    if (f("mgrapes_1") || f("mgrapes_2") || f("mgrapes_3") || f("mgrapes_4") || f("mgrapes_5") || f("mgrapes_6")) return d(911.25, h(1215))/r(1.5, h(1215)+0.5)*t()+(6075/0.7)*poison*(t()-1)*poMult;
+    if (f("ugrapes") || f("ugrapes_0")) return d(2733.75, h(3645))/r(1.5, h(3645));
+    if (f("ugrapes_1") || f("ugrapes_2") || f("ugrapes_3") || f("ugrapes_4") || f("ugrapes_5") || f("ugrapes_6")) return d(2733.75, h(3645))/r(1.5, h(3645)+0.5)*t()+(18225/0.7)*poison*(t()-1)*poMult;
+    if (f("grapes") || f("grapes_0")) return d(8201.25, h(10935))/r(1.5, h(10935));
+    if (f("grapes_1") || f("grapes_2") || f("grapes_3") || f("grapes_4") || f("grapes_5") || f("grapes_6")) return d(8201.25, h(10935))/r(1.5, h(10935)+0.5)*t()+(54675/0.7)*poison*(t()-1)*poMult;
+    if (f("qgrapes") || f("qgrapes_0")) return d(24603.75, h(32805))/r(1.5, h(32805))+(164025/0.7)*poison*poMult;
+    if (f("qgrapes_1") || f("qgrapes_2") || f("qgrapes_3") || f("qgrapes_4") || f("qgrapes_5") || f("qgrapes_6")) return d(24603.75, h(32805))/r(1.5, h(32805)+0.5)*t()+(164025/0.7)*poison*(t()-1)*poMult;
 
     if (f("mheavy")) return d(3159, h(36450))/r(10, h(36450));
     if (f("uheavy")) return d(9477, h(109350))/r(10, h(109350));
@@ -522,19 +576,19 @@ function cal(petal) {
     if (f("qlaser_0")) return d(32805, h(65610))/hr(5, h(65610));
     if (f("qlaser") || f("qlaser_1")) return 328050 * dmgMult;
 
-    if (f("mleaf") || f("mleaf(magic)")) return d(3888, h(2916))/r(1.8, h(2916));
-    if (f("uleaf") || f("uleaf(magic)")) return d(11664, h(8748))/r(1.8, h(8748));
-    if (f("leaf") || f("leaf(magic)")) return d(34992, h(26244))/r(1.8, h(26244));
-    if (f("qleaf") || f("qleaf(magic)")) return d(104976, h(78732))/r(1.8, h(78732));
+    if (f("mleaf") || f("mleaf(magic)")) return d(4860, h(2916))/r(1.8, h(2916));
+    if (f("uleaf") || f("uleaf(magic)")) return d(14580, h(8748))/r(1.8, h(8748));
+    if (f("leaf") || f("leaf(magic)")) return d(43740, h(26244))/r(1.8, h(26244));
+    if (f("qleaf") || f("qleaf(magic)")) return d(131220, h(78732))/r(1.8, h(78732));
 
-    if (f("mdl") || f("mleaf(dead)")) return d(3888, h(2916))/r(1.8/1.05, h(2916/petalhealth*(petalhealth-0.15)));
-    if (f("udl") || f("uleaf(dead)")) return d(11664, h(8748))/r(1.8/1.05, h(8748/petalhealth*(petalhealth-0.3)));
-    if (f("dl") || f("leaf(dead)")) return d(34992, h(26244))/r(1.8/1.05, h(26244/petalhealth*(petalhealth-0.45)));
-    if (f("qdl") || f("qleaf(dead)")) return d(104976, h(78732))/r(1.8/1.05, h(78732/petalhealth*(petalhealth-0.6)));
+    if (f("mdl") || f("mleaf(dead)")) return d(4860, h(2916))/r(1.8/1.05, h(2916/petalhealth*(petalhealth-0.15)));
+    if (f("udl") || f("uleaf(dead)")) return d(14580, h(8748))/r(1.8/1.05, h(8748/petalhealth*(petalhealth-0.3)));
+    if (f("dl") || f("leaf(dead)")) return d(43740, h(26244))/r(1.8/1.05, h(26244/petalhealth*(petalhealth-0.45)));
+    if (f("qdl") || f("qleaf(dead)")) return d(131220, h(78732))/r(1.8/1.05, h(78732/petalhealth*(petalhealth-0.6)));
 
-    if (f("ugl") || f("uleaf(golden)")) return d(11664, h(8748))/r(2.5/0.825, h(8748));
-    if (f("gl") || f("leaf(golden)")) return d(34992, h(26244))/r(2.5/0.8, h(26244));
-    if (f("qgl") || f("qleaf(golden)")) return d(104976, h(78732))/r(2.5/0.775, h(78732));
+    if (f("ugl") || f("uleaf(golden)")) return d(14580, h(8748))/r(2.5/0.825, h(8748));
+    if (f("gl") || f("leaf(golden)")) return d(43740, h(26244))/r(2.5/0.8, h(26244));
+    if (f("qgl") || f("qleaf(golden)")) return d(131220, h(78732))/r(2.5/0.775, h(78732));
 
     if (f("mlentil")) return d(3159, h(2916))/r(2, h(2916));
     if (f("ulentil")) return d(9477, h(8748))/r(2, h(8748));
@@ -564,10 +618,10 @@ function cal(petal) {
     if (f("qmissile_0") || f("qmissile(mecha)_0")) return d(229635/5, h(13122))/r(1.5, h(13122));
     if (f("qmissile") || f("qmissile_1") || f("qmissile(mecha)") || f("qmissile(mecha)_1")) return d(229635, h(13122))/(r(1.5, h(13122))+0.5);
 
-    if (f("morange")) return d(1944, h(1620))/r(3.5, h(1620))*(3+dup);
-    if (f("uorange")) return d(5832, h(4860))/r(3.5, h(4860))*(3+dup);
-    if (f("orange")) return d(17496, h(14580))/r(3.5, h(14580))*(3+dup);
-    if (f("qorange")) return d(52488, h(43740))/r(3.5, h(43740))*(3+dup);
+    if (f("morange")) return d(2430, h(1620))/r(3.5, h(1620))*(3+dup);
+    if (f("uorange")) return d(7290, h(4860))/r(3.5, h(4860))*(3+dup);
+    if (f("orange")) return d(21870, h(14580))/r(3.5, h(14580))*(3+dup);
+    if (f("qorange")) return d(65610, h(43740))/r(3.5, h(43740))*(3+dup);
 
     if (f("mpearl") || f("mpearl_0")) return d(4860, h(12150))/r(4, h(12150));
     if (f("mpearl_1")) return d(4860, h(12150))/(r(4, h(12150))+0.5);
@@ -578,28 +632,28 @@ function cal(petal) {
     if (f("qpearl") || f("qpearl_0")) return d(131220, h(328050))/r(4, h(328050));
     if (f("qpearl_1")) return d(131220, h(328050))/(r(4, h(328050))+0.5);
 
-    if (f("mpeas") || f("mpeas_0")) return d(3645, h(1215))/r(1.5, h(1215));
-    if (f("mpeas_1") || f("mpeas_2") || f("mpeas_3") || f("mpeas_4") || f("mpeas_5") || f("mpeas_6")) return d(3645, h(1215))/(r(1.5, h(1215))+0.5)*t();
-    if (f("upeas") || f("upeas_0")) return d(10935, h(3645))/r(1.5, h(3645));
-    if (f("upeas_1") || f("upeas_2") || f("upeas_3") || f("upeas_4") || f("upeas_5") || f("upeas_6")) return d(10935, h(3645))/(r(1.5, h(3645))+0.5)*t();
-    if (f("peas") || f("peas_0")) return d(32805, h(10935))/r(1.5, h(10935));
-    if (f("peas_1") || f("peas_2") || f("peas_3") || f("peas_4") || f("peas_5") || f("peas_6")) return d(32805, h(10935))/(r(1.5, h(10935))+0.5)*t();
-    if (f("qpeas") || f("qpeas_0")) return d(98415, h(32805))/r(1.5, h(32805));
-    if (f("qpeas_1") || f("qpeas_2") || f("qpeas_3") || f("qpeas_4") || f("qpeas_5") || f("qpeas_6")) return d(98415, h(32805))/(r(1.5, h(32805))+0.5)*t();
+    if (f("mpeas") || f("mpeas_0")) return d(4556.25, h(1215))/r(1.5, h(1215));
+    if (f("mpeas_1") || f("mpeas_2") || f("mpeas_3") || f("mpeas_4") || f("mpeas_5") || f("mpeas_6")) return d(4556.25, h(1215))/(r(1.5, h(1215))+0.5)*t();
+    if (f("upeas") || f("upeas_0")) return d(13668.75, h(3645))/r(1.5, h(3645));
+    if (f("upeas_1") || f("upeas_2") || f("upeas_3") || f("upeas_4") || f("upeas_5") || f("upeas_6")) return d(13668.75, h(3645))/(r(1.5, h(3645))+0.5)*t();
+    if (f("peas") || f("peas_0")) return d(41006.25, h(10935))/r(1.5, h(10935));
+    if (f("peas_1") || f("peas_2") || f("peas_3") || f("peas_4") || f("peas_5") || f("peas_6")) return d(41006.25, h(10935))/(r(1.5, h(10935))+0.5)*t();
+    if (f("qpeas") || f("qpeas_0")) return d(123018.75, h(32805))/r(1.5, h(32805));
+    if (f("qpeas_1") || f("qpeas_2") || f("qpeas_3") || f("qpeas_4") || f("qpeas_5") || f("qpeas_6")) return d(123018.75, h(32805))/(r(1.5, h(32805))+0.5)*t();
 
     if (f("mpincer")) return d(1215, h(1215))/r(2.5, h(1215));
     if (f("upincer")) return d(3645, h(3645))/r(2.5, h(3645));
     if (f("pincer")) return d(10935, h(10935))/r(2.5, h(10935));
     if (f("qpincer")) return d(32805, h(32805))/r(2.5, h(32805));
 
-    if (f("mpollen_0")) return d(3078, h(405))/r(2, h(405))*(3+dup);
-    if (f("mpollen") || f("mpollen_1")) return d(3078, h(405))/(r(2, h(405))+0.5)*(3+dup);
-    if (f("upollen_0")) return d(9234, h(1215))/r(2, h(1215))*(3+dup);
-    if (f("upollen") || f("upollen_1")) return d(9234, h(1215))/(r(2, h(1215))+0.5)*(3+dup);
-    if (f("pollen_0")) return d(27702, h(3645))/r(2, h(3645))*(3+dup);
-    if (f("pollen") || f("pollen_1")) return d(27702, h(3645))/(r(2, h(3645))+0.5)*(3+dup);
-    if (f("qpollen_0")) return d(83106, h(10935))/r(2, h(10935))*(3+dup);
-    if (f("qpollen") || f("qpollen_1")) return d(83106, h(10935))/(r(2, h(10935))+0.5)*(3+dup);
+    if (f("mpollen_0")) return d(3847.5, h(405))/r(2, h(405))*(3+dup);
+    if (f("mpollen") || f("mpollen_1")) return d(3847.5, h(405))/(r(2, h(405))+0.5)*(3+dup);
+    if (f("upollen_0")) return d(11542.5, h(1215))/r(2, h(1215))*(3+dup);
+    if (f("upollen") || f("upollen_1")) return d(11542.5, h(1215))/(r(2, h(1215))+0.5)*(3+dup);
+    if (f("pollen_0")) return d(34627.5, h(3645))/r(2, h(3645))*(3+dup);
+    if (f("pollen") || f("pollen_1")) return d(34627.5, h(3645))/(r(2, h(3645))+0.5)*(3+dup);
+    if (f("qpollen_0")) return d(103882.5, h(10935))/r(2, h(10935))*(3+dup);
+    if (f("qpollen") || f("qpollen_1")) return d(103882.5, h(10935))/(r(2, h(10935))+0.5)*(3+dup);
 
     if (f("mprivet")) return poisond*0.2/r(4*0.7**5)*poMult;
     if (f("uprivet")) return poisond*0.2/r(4*0.7**6)*poMult;
@@ -616,10 +670,10 @@ function cal(petal) {
     if (f("rock")) return d(48114, h(65610))/r(3, h(65610));
     if (f("qrock")) return d(144342, h(196830))/r(3, h(196830));
 
-    if (f("msand")) return d(1215, h(303.75))/r(1.5, h(303.75))*(4+dup);
-    if (f("usand")) return d(3645, h(911.25))/r(1.5, h(911.25))*(4+dup);
-    if (f("sand")) return d(10935, h(2733.75))/r(1.5, h(2733.75))*(4+dup);
-    if (f("qsand")) return d(32805, h(8201.25))/r(1.5, h(8201.25))*(4+dup);
+    if (f("msand")) return d(1518.75, h(303.75))/r(1.5, h(303.75))*(4+dup);
+    if (f("usand")) return d(4556.25, h(911.25))/r(1.5, h(911.25))*(4+dup);
+    if (f("sand")) return d(13668.75, h(2733.75))/r(1.5, h(2733.75))*(4+dup);
+    if (f("qsand")) return d(41006.25, h(8201.25))/r(1.5, h(8201.25))*(4+dup);
 
     if (f("msawblade")) return d(9234, h(6075))/r(2.5, h(6075));
     if (f("usawblade")) return d(27702, h(18225))/r(2.5, h(18225));
@@ -651,14 +705,14 @@ function cal(petal) {
     if (f("stinger(blood)")) return d(43740)/r(7.5)*(5+dup);
     if (f("qstinger(blood)")) return d(131220)/r(7.5)*(5+dup);
 
-    if (f("mtomato_0")) return d(1215, h(2430))/r(2.5, h(2430));
-    if (f("mtomato") || f("mtomato_1")) return d(17010, h(2430))/(r(2.5, h(2430))+1);
-    if (f("utomato_0")) return d(3645, h(7290))/r(2.5, h(7290));
-    if (f("utomato") || f("utomato_1")) return d(51030, h(7290))/(r(2.5, h(7290))+1);
-    if (f("tomato_0")) return d(10935, h(21870))/r(2.5, h(21870));
-    if (f("tomato") || f("tomato_1")) return d(153090, h(21870))/(r(2.5, h(21870))+1);
-    if (f("qtomato_0")) return d(32805, h(65610))/r(2.5, h(65610));
-    if (f("qtomato") || f("qtomato_1")) return d(459270, h(65610))/(r(2.5, h(65610))+1);
+    if (f("mtomato_0")) return d(1518.75, h(2430))/r(2.5, h(2430));
+    if (f("mtomato") || f("mtomato_1")) return d(21262.5, h(2430))/(r(2.5, h(2430))+1);
+    if (f("utomato_0")) return d(4556.25, h(7290))/r(2.5, h(7290));
+    if (f("utomato") || f("utomato_1")) return d(63787.5, h(7290))/(r(2.5, h(7290))+1);
+    if (f("tomato_0")) return d(13668.75, h(21870))/r(2.5, h(21870));
+    if (f("tomato") || f("tomato_1")) return d(191362.5, h(21870))/(r(2.5, h(21870))+1);
+    if (f("qtomato_0")) return d(41006.25, h(65610))/r(2.5, h(65610));
+    if (f("qtomato") || f("qtomato_1")) return d(574087.5, h(65610))/(r(2.5, h(65610))+1);
 
     if (f("mtriangle")) return d(1215+972*(mtri-1), h(2430))/r(2.0, h(2430));
     if (f("utriangle")) return d(3645+2916*(utri-1), h(7290))/r(2.0, h(7290));
@@ -709,37 +763,47 @@ function calw(petal, angle) {
     if (f("basic") || f("clover") || f("salt") || f("soil") || f("talisman") || f("yinyang")) return d(21870, h(21870))/T*g(r(2.5, h(21870)));
     if (f("qbasic") || f("qclover") || f("qsalt") || f("qsoil") || f("qtalisman") || f("qyinyang") || f("tbasic")) return d(65610, h(65610))/T*g(r(2.5, h(65610)));
 
-    if (f("mbattery")) return 8748*7/(r(2.5)+0.1);
-    if (petal.startsWith("mbattery_") || petal.startsWith("smbattery_")) return 8748*t()/(r(2.5)+0.1);
-    if (f("ubattery")) return 26244*8/(r(2.5)+0.1);
-    if (petal.startsWith("ubattery_") || petal.startsWith("subattery_")) return 26244*t()/(r(2.5)+0.1);
-    if (f("battery")) return 78732*9/(r(2.5)+0.1);
-    if (petal.startsWith("battery_") || petal.startsWith("sbattery_")) return 78732*t()/(r(2.5)+0.1);
-    if (f("qbattery")) return 236196*10/(r(2.5)+0.1);
-    if (petal.startsWith("qbattery_") || petal.startsWith("sqbattery_")) return 236196*t()/(r(2.5)+0.1);
+    if (f("fossil") || f("qfossil")) {
+        // 永不打碎时 wheel 模式按接触时间占比（angle/360）折算
+        const armorF = 20995.2, phF = h(669222);
+        const stepF = ed * takenMult, perHitF = stepF - armorF;
+        const hitDmgF = Math.max(0, 32805 * dmgMult - ea);
+        if (perHitF <= 0) return hitDmgF * 250 * (angle / 360);
+        const hitsF = Math.ceil(phF / perHitF);
+        return bigDmgSum(phF, perHitF, 32805 * dmgMult / phF, -ea) / T * g(r(10, 1, hitsF));
+    }
 
-    if (f("mbean") || f("mbean_0")) return d(4860, h(2916))/T*g(r(2, h(2916)));
-    if (f("mbean_1")) return d(7290, h(2916))/T*g(r(2, h(2916)));
-    if (f("ubean") || f("ubean_0")) return d(14580, h(8748))/T*g(r(2, h(8748)));
-    if (f("ubean_1")) return d(21870, h(8748))/T*g(r(2, h(8748)));
-    if (f("bean") || f("bean_0")) return d(43740, h(26244))/T*g(r(2, h(26244)));
-    if (f("bean_1")) return d(65610, h(26244))/T*g(r(2, h(26244)));
-    if (f("qbean") || f("qbean_0")) return d(131220, h(78732))/T*g(r(2, h(78732)));
-    if (f("qbean_1")) return d(196830, h(78732))/T*g(r(2, h(78732)));
+    if (f("mbattery")) return 8748*7/(r(2.5)+0.1) * dmgMult;
+    if (petal.startsWith("mbattery_") || petal.startsWith("smbattery_")) return 8748*t()/(r(2.5)+0.1) * dmgMult;
+    if (f("ubattery")) return 26244*8/(r(2.5)+0.1) * dmgMult;
+    if (petal.startsWith("ubattery_") || petal.startsWith("subattery_")) return 26244*t()/(r(2.5)+0.1) * dmgMult;
+    if (f("battery")) return 78732*9/(r(2.5)+0.1) * dmgMult;
+    if (petal.startsWith("battery_") || petal.startsWith("sbattery_")) return 78732*t()/(r(2.5)+0.1) * dmgMult;
+    if (f("qbattery")) return 236196*10/(r(2.5)+0.1) * dmgMult;
+    if (petal.startsWith("qbattery_") || petal.startsWith("sqbattery_")) return 236196*t()/(r(2.5)+0.1) * dmgMult;
+
+    if (f("mbean") || f("mbean_0")) return d(6075, h(2916))/T*g(r(2, h(2916)));
+    if (f("mbean_1")) return d(9112.5, h(2916))/T*g(r(2, h(2916)));
+    if (f("ubean") || f("ubean_0")) return d(18225, h(8748))/T*g(r(2, h(8748)));
+    if (f("ubean_1")) return d(27337.5, h(8748))/T*g(r(2, h(8748)));
+    if (f("bean") || f("bean_0")) return d(54675, h(26244))/T*g(r(2, h(26244)));
+    if (f("bean_1")) return d(82012.5, h(26244))/T*g(r(2, h(26244)));
+    if (f("qbean") || f("qbean_0")) return d(164025, h(78732))/T*g(r(2, h(78732)));
+    if (f("qbean_1")) return d(246037.5, h(78732))/T*g(r(2, h(78732)));
 
     if (f("mbone")) return d(3402, h(2430), "bone", 2430)/T*g(r(2.5, h(2430)+4860));
     if (f("ubone")) return d(10206, h(7290), "bone", 7290)/T*g(r(2.5, h(7290)+14580));
     if (f("bone")) return d(30618, h(21870), "bone", 21870)/T*g(r(2.5, h(21870)+43740));
     if (f("qbone")) return d(91854, h(65610), "bone", 65610)/T*g(r(2.5, h(65610)+131220));
 
-    if (f("mbroccoli") || f("mbroccoli_0")) return d(3645, h(2430))/T*g(r(2.8, h(2430)));
-    if (f("mbroccoli_1") || f("mbroccoli_2") || f("mbroccoli_3")) return (d(3645, h(2430))+d(1215, h(810)))/T*g(r(2.8, h(2430)))*t();
-    if (f("ubroccoli") || f("ubroccoli_0")) return d(10935, h(7290))/T*g(r(2.8, h(7290)));
-    if (f("ubroccoli_1") || f("ubroccoli_2") || f("ubroccoli_3")) return (d(10935, h(7290))+d(3645, h(2430)))/T*g(r(2.8, h(7290)))*t();
-    if (f("broccoli") || f("broccoli_0")) return d(32805, h(21870))/T*g(r(2.8, h(21870)));
-    if (f("broccoli_1") || f("broccoli_2") || f("broccoli_3")) return (d(32805, h(21870))+d(10935, h(7290)))/T*g(r(2.8, h(21870)))*t();
-    if (f("qbroccoli") || f("qbroccoli_0")) return d(98415, h(65610))/T*g(r(2.8, h(65610)));
-    if (f("qbroccoli_1") || f("qbroccoli_2") || f("qbroccoli_3")) return (d(98415, h(65610))+d(32805, h(21870)))/T*g(r(2.8, h(65610)))*t();
+    if (f("mbroccoli") || f("mbroccoli_0")) return d(4556.25, h(2430))/T*g(r(2.8, h(2430)));
+    if (f("mbroccoli_1") || f("mbroccoli_2") || f("mbroccoli_3")) return (d(4556.25, h(2430))+d(1518.75, h(810)))/T*g(r(2.8, h(2430)))*t();
+    if (f("ubroccoli") || f("ubroccoli_0")) return d(13668.75, h(7290))/T*g(r(2.8, h(7290)));
+    if (f("ubroccoli_1") || f("ubroccoli_2") || f("ubroccoli_3")) return (d(13668.75, h(7290))+d(4556.25, h(2430)))/T*g(r(2.8, h(7290)))*t();
+    if (f("broccoli") || f("broccoli_0")) return d(41006.25, h(21870))/T*g(r(2.8, h(21870)));
+    if (f("broccoli_1") || f("broccoli_2") || f("broccoli_3")) return (d(41006.25, h(21870))+d(13668.75, h(7290)))/T*g(r(2.8, h(21870)))*t();
+    if (f("qbroccoli") || f("qbroccoli_0")) return d(123018.75, h(65610))/T*g(r(2.8, h(65610)));
+    if (f("qbroccoli_1") || f("qbroccoli_2") || f("qbroccoli_3")) return (d(123018.75, h(65610))+d(41006.25, h(21870)))/T*g(r(2.8, h(65610)))*t();
 
     if (f("mbur")) return d(1215, h(1215))/T*g(r(2, h(1215)));
     if (f("ubur")) return d(3645, h(3645))/T*g(r(2, h(3645)));
@@ -756,14 +820,14 @@ function calw(petal, angle) {
     if (f("card")) return (d(10935, h(65610))/r(2.5, h(65610))+d(21870, h(54675))/r(2.5, h(54675))+d(32805, h(43740))/r(2.5, h(43740))+d(43740, h(32805))/T*g(r(2.5, h(32805))))/4;
     if (f("qcard")) return (d(32805, h(196830))/r(2.5, h(196830))+d(65610, h(164025))/r(2.5, h(164025))+d(98415, h(131220))/r(2.5, h(131220))+d(131220, h(98415))/T*g(r(2.5, h(98415))))/4;
 
-    if (f("mcarrot_0")) return d(4374/5, h(4374))/T*g(r(1, h(4374)));
-    if (f("ucarrot_0")) return d(13122/5, h(13122))/T*g(r(1, h(13122)));
-    if (f("carrot_0")) return d(39366/5, h(39366))/T*g(r(1, h(39366)));
-    if (f("qcarrot_0")) return d(118098/5, h(118098))/T*g(r(1, h(118098)));
-    if (f("mcarrot") || f("mcarrot_1")) return d(4374, h(4374))/T*g(r(1, h(4374))+0.5);
-    if (f("ucarrot") || f("ucarrot_1")) return d(13122, h(13122))/T*g(r(1, h(13122))+0.5);
-    if (f("carrot") || f("carrot_1")) return d(39366, h(39366))/T*g(r(1, h(39366))+0.5);
-    if (f("qcarrot") || f("qcarrot_1") || f("carrot_1")) return d(118098, h(118098))/T*g(r(1, h(118098))+0.5);
+    if (f("mcarrot_0")) return d(4860/5, h(4374))/T*g(r(1, h(4374)));
+    if (f("ucarrot_0")) return d(14580/5, h(13122))/T*g(r(1, h(13122)));
+    if (f("carrot_0")) return d(43740/5, h(39366))/T*g(r(1, h(39366)));
+    if (f("qcarrot_0")) return d(131220/5, h(118098))/T*g(r(1, h(118098)));
+    if (f("mcarrot") || f("mcarrot_1")) return d(4860, h(4374))/T*g(r(1, h(4374))+0.5);
+    if (f("ucarrot") || f("ucarrot_1")) return d(14580, h(13122))/T*g(r(1, h(13122))+0.5);
+    if (f("carrot") || f("carrot_1")) return d(43740, h(39366))/T*g(r(1, h(39366))+0.5);
+    if (f("qcarrot") || f("qcarrot_1") || f("carrot_1")) return d(131220, h(118098))/T*g(r(1, h(118098))+0.5);
 
     if (f("mchip")) return d(1701, h(243))*10/T*g(r(2.5, h(243))+0.9**10/(1-0.9**10)*0.04);
     if (f("uchip")) return d(5103, h(729))*10/T*g(r(2.5, h(729))+0.9**10/(1-0.9**10)*0.04);
@@ -789,14 +853,14 @@ function calw(petal, angle) {
     if (f("qclaw_0")) return d(32805, h(65610))/T*g(r(3.5, h(65610)));
     if (f("qclaw") || f("qclaw_1")) return d(32805, h(65610), "claw", 656100)/T*g(r(3.5, h(65610)));
 
-    if (f("mclay") || f("mclay_0")) return d(1215, h(2430))/T*g(r(2, h(2430)));
-    if (f("mclay_1")) return d(24300, h(2430))/T*g(r(2, h(2430)));
-    if (f("uclay") || f("uclay_0")) return d(3645, h(7290))/T*g(r(2, h(7290)));
-    if (f("uclay_1")) return d(72900, h(7290))/T*g(r(2, h(7290)));
-    if (f("clay") || f("clay_0")) return d(10935, h(21870))/T*g(r(2, h(21870)));
-    if (f("clay_1")) return d(218700, h(21870))/T*g(r(2, h(21870)));
-    if (f("qclay") || f("qclay_0")) return d(32805, h(65610))/T*g(r(2, h(65610)));
-    if (f("qclay_1")) return d(656100, h(65610))/T*g(r(2, h(65610)));
+    if (f("mclay") || f("mclay_0")) return d(1518.75, h(2430))/T*g(r(2, h(2430)));
+    if (f("mclay_1")) return d(30375, h(2430))/T*g(r(2, h(2430)));
+    if (f("uclay") || f("uclay_0")) return d(4556.25, h(7290))/T*g(r(2, h(7290)));
+    if (f("uclay_1")) return d(91125, h(7290))/T*g(r(2, h(7290)));
+    if (f("clay") || f("clay_0")) return d(13668.75, h(21870))/T*g(r(2, h(21870)));
+    if (f("clay_1")) return d(273375, h(21870))/T*g(r(2, h(21870)));
+    if (f("qclay") || f("qclay_0")) return d(41006.25, h(65610))/T*g(r(2, h(65610)));
+    if (f("qclay_1")) return d(820125, h(65610))/T*g(r(2, h(65610)));
 
     if (f("mcog")) return d(4617, h(3159))/T*g(r(2.5, h(3159)));
     if (f("ucog")) return d(13851, h(9477))/T*g(r(2.5, h(9477)));
@@ -818,10 +882,10 @@ function calw(petal, angle) {
     if (f("corn")) return d(17496, h(437400))/T*g(r(7, h(437400)));
     if (f("qcorn")) return d(52488, h(1312200))/T*g(r(7, h(1312200)));
 
-    if (f("mdandelion")) return d(648, h(648))/T*g(r(1, h(648)))*(3+dup);
-    if (f("udandelion")) return d(1944, h(1944))/T*g(r(1, h(1944)))*(3+dup);
-    if (f("dandelion")) return d(5832, h(5832))/T*g(r(1, h(5832)))*(3+dup);
-    if (f("qdandelion")) return d(17496, h(17496))/T*g(r(1, h(17496)))*(3+dup);
+    if (f("mdandelion")) return d(810, h(648))/T*g(r(1, h(648)))*(3+dup);
+    if (f("udandelion")) return d(2430, h(1944))/T*g(r(1, h(1944)))*(3+dup);
+    if (f("dandelion")) return d(7290, h(5832))/T*g(r(1, h(5832)))*(3+dup);
+    if (f("qdandelion")) return d(21870, h(17496))/T*g(r(1, h(17496)))*(3+dup);
 
     if (f("mdice")) return d(2430*(2.7+1.36*luck), h(2430))/T*g(r(2.5, h(2430)));
     if (f("udice")) return d(7290*(2.7+1.36*luck), h(7290))/T*g(r(2.5, h(7290)));
@@ -833,10 +897,10 @@ function calw(petal, angle) {
     if (f("domino")) return (d(0, h(34992))*7+d(2187, h(34992))+d(2187*2, h(34992))+d(2187*3, h(34992))+d(2187*4, h(34992))*2+d(2187*5, h(34992))+d(2187*6, h(34992))*2+d(2187*8, h(34992))+d(2187*9, h(34992))+d(2187*10, h(34992))+d(2187*12, h(34992))*2+d(2187*15, h(34992))+d(2187*16, h(34992))+d(2187*18, h(34992))+d(2187*20, h(34992))+d(2187*24, h(34992))+d(2187*25, h(34992))+d(2187*30, h(34992))+d(2187*36, h(34992)))/T*g(r(1.0, h(34992)))/28;
     if (f("qdomino")) return (d(0, h(104976))*7+d(6561, h(104976))+d(6561*2, h(104976))+d(6561*3, h(104976))+d(6561*4, h(104976))*2+d(6561*5, h(104976))+d(6561*6, h(104976))*2+d(6561*8, h(104976))+d(6561*9, h(104976))+d(6561*10, h(104976))+d(6561*12, h(104976))*2+d(6561*15, h(104976))+d(6561*16, h(104976))+d(6561*18, h(104976))+d(6561*20, h(104976))+d(6561*24, h(104976))+d(6561*25, h(104976))+d(6561*30, h(104976))+d(6561*36, h(104976)))/T*g(r(1.0, h(104976)))/28;
 
-    if (f("mdust")) return d(1053, h(405))/T*g(r(0.8, h(405))*(3+dup));
-    if (f("udust")) return d(3159, h(1215))/T*g(r(0.8, h(1215))*(3+dup));
-    if (f("dust")) return d(9477, h(3645))/T*g(r(0.8, h(3645))*(3+dup));
-    if (f("qdust")) return d(28431, h(10935))/T*g(r(0.8, h(10935))*(3+dup));
+    if (f("mdust")) return d(1316.25, h(405))/T*g(r(0.8, h(405))*(3+dup));
+    if (f("udust")) return d(3948.75, h(1215))/T*g(r(0.8, h(1215))*(3+dup));
+    if (f("dust")) return d(11846.25, h(3645))/T*g(r(0.8, h(3645))*(3+dup));
+    if (f("qdust")) return d(35538.75, h(10935))/T*g(r(0.8, h(10935))*(3+dup));
 
     if (f("magg")) return d(1458, mh(60750), "summon")/T*g(mr(60, mh(60750)))*(4+dup);
     if (f("uagg")) return d(4374, mh(182250), "summon")/T*g(mr(60, mh(182250)))*(4+dup);
@@ -868,14 +932,14 @@ function calw(petal, angle) {
     if (f("glass")) return d(48114)/T*g(1);
     if (f("qglass")) return d(144342)/T*g(1);
 
-    if (f("mgrapes") || f("mgrapes_0")) return d(729, h(1215))/T*g(r(1.5, h(1215)));
-    if (f("mgrapes_1") || f("mgrapes_2") || f("mgrapes_3") || f("mgrapes_4") || f("mgrapes_5") || f("mgrapes_6")) return d(729, h(1215))/T*g(r(1.5, h(1215)+0.5))*t()+(6075/0.7)*poison*(t()-1)*poMult;
-    if (f("ugrapes") || f("ugrapes_0")) return d(2187, h(3645))/T*g(r(1.5, h(3645)));
-    if (f("ugrapes_1") || f("ugrapes_2") || f("ugrapes_3") || f("ugrapes_4") || f("ugrapes_5") || f("ugrapes_6")) return d(2187, h(3645))/T*g(r(1.5, h(3645)+0.5))*t()+(18225/0.7)*poison*(t()-1)*poMult;
-    if (f("grapes") || f("grapes_0")) return d(6561, h(10935))/T*g(r(1.5, h(10935)));
-    if (f("grapes_1") || f("grapes_2") || f("grapes_3") || f("grapes_4") || f("grapes_5") || f("grapes_6")) return d(6561, h(10935))/T*g(r(1.5, h(10935)+0.5))*t()+(54675/0.7)*poison*(t()-1)*poMult;
-    if (f("qgrapes") || f("qgrapes_0")) return d(19683, h(32805))/T*g(r(1.5, h(32805)));
-    if (f("qgrapes_1") || f("qgrapes_2") || f("qgrapes_3") || f("qgrapes_4") || f("qgrapes_5") || f("qgrapes_6")) return d(19683, h(32805))/T*g(r(1.5, h(32805)+0.5))*t()+(164025/0.7)*poison*(t()-1)*poMult;
+    if (f("mgrapes") || f("mgrapes_0")) return d(911.25, h(1215))/T*g(r(1.5, h(1215)));
+    if (f("mgrapes_1") || f("mgrapes_2") || f("mgrapes_3") || f("mgrapes_4") || f("mgrapes_5") || f("mgrapes_6")) return d(911.25, h(1215))/T*g(r(1.5, h(1215)+0.5))*t()+(6075/0.7)*poison*(t()-1)*poMult;
+    if (f("ugrapes") || f("ugrapes_0")) return d(2733.75, h(3645))/T*g(r(1.5, h(3645)));
+    if (f("ugrapes_1") || f("ugrapes_2") || f("ugrapes_3") || f("ugrapes_4") || f("ugrapes_5") || f("ugrapes_6")) return d(2733.75, h(3645))/T*g(r(1.5, h(3645)+0.5))*t()+(18225/0.7)*poison*(t()-1)*poMult;
+    if (f("grapes") || f("grapes_0")) return d(8201.25, h(10935))/T*g(r(1.5, h(10935)));
+    if (f("grapes_1") || f("grapes_2") || f("grapes_3") || f("grapes_4") || f("grapes_5") || f("grapes_6")) return d(8201.25, h(10935))/T*g(r(1.5, h(10935)+0.5))*t()+(54675/0.7)*poison*(t()-1)*poMult;
+    if (f("qgrapes") || f("qgrapes_0")) return d(24603.75, h(32805))/T*g(r(1.5, h(32805)));
+    if (f("qgrapes_1") || f("qgrapes_2") || f("qgrapes_3") || f("qgrapes_4") || f("qgrapes_5") || f("qgrapes_6")) return d(24603.75, h(32805))/T*g(r(1.5, h(32805)+0.5))*t()+(164025/0.7)*poison*(t()-1)*poMult;
 
     if (f("mheavy")) return d(3159, h(36450))/T*g(r(10, h(36450)));
     if (f("uheavy")) return d(9477, h(109350))/T*g(r(10, h(109350)));
@@ -907,19 +971,19 @@ function calw(petal, angle) {
     if (f("qlaser_0")) return d(32805, h(65610))/T*g(hr(5, h(65610)));
     if (f("qlaser") || f("qlaser_1")) return 328050 * dmgMult;
 
-    if (f("mleaf") || f("mleaf(magic)")) return d(3888, h(2916))/T*g(r(1.8, h(2916)));
-    if (f("uleaf") || f("uleaf(magic)")) return d(11664, h(8748))/T*g(r(1.8, h(8748)));
-    if (f("leaf") || f("leaf(magic)")) return d(34992, h(26244))/T*g(r(1.8, h(26244)));
-    if (f("qleaf") || f("qleaf(magic)")) return d(104976, h(78732))/T*g(r(1.8, h(78732)));
+    if (f("mleaf") || f("mleaf(magic)")) return d(4860, h(2916))/T*g(r(1.8, h(2916)));
+    if (f("uleaf") || f("uleaf(magic)")) return d(14580, h(8748))/T*g(r(1.8, h(8748)));
+    if (f("leaf") || f("leaf(magic)")) return d(43740, h(26244))/T*g(r(1.8, h(26244)));
+    if (f("qleaf") || f("qleaf(magic)")) return d(131220, h(78732))/T*g(r(1.8, h(78732)));
 
-    if (f("mdl") || f("mleaf(dead)")) return d(3888, h(2916))/T*g(r(1.8/1.05, h(2916/petalhealth*(petalhealth-0.15))));
-    if (f("udl") || f("uleaf(dead)")) return d(11664, h(8748))/T*g(r(1.8/1.05, h(8748/petalhealth*(petalhealth-0.3))));
-    if (f("dl") || f("leaf(dead)")) return d(34992, h(26244))/T*g(r(1.8/1.05, h(26244/petalhealth*(petalhealth-0.45))));
-    if (f("qdl") || f("qleaf(dead)")) return d(104976, h(78732))/T*g(r(1.8/1.05, h(78732/petalhealth*(petalhealth-0.6))));
+    if (f("mdl") || f("mleaf(dead)")) return d(4860, h(2916))/T*g(r(1.8/1.05, h(2916/petalhealth*(petalhealth-0.15))));
+    if (f("udl") || f("uleaf(dead)")) return d(14580, h(8748))/T*g(r(1.8/1.05, h(8748/petalhealth*(petalhealth-0.3))));
+    if (f("dl") || f("leaf(dead)")) return d(43740, h(26244))/T*g(r(1.8/1.05, h(26244/petalhealth*(petalhealth-0.45))));
+    if (f("qdl") || f("qleaf(dead)")) return d(131220, h(78732))/T*g(r(1.8/1.05, h(78732/petalhealth*(petalhealth-0.6))));
 
-    if (f("ugl") || f("uleaf(golden)")) return d(11664, h(8748))/T*g(r(2.5/0.825, h(8748)));
-    if (f("gl") || f("leaf(golden)")) return d(34992, h(26244))/T*g(r(2.5/0.8, h(26244)));
-    if (f("qgl") || f("qleaf(golden)")) return d(104976, h(78732))/T*g(r(2.5/0.775, h(78732)));
+    if (f("ugl") || f("uleaf(golden)")) return d(14580, h(8748))/T*g(r(2.5/0.825, h(8748)));
+    if (f("gl") || f("leaf(golden)")) return d(43740, h(26244))/T*g(r(2.5/0.8, h(26244)));
+    if (f("qgl") || f("qleaf(golden)")) return d(131220, h(78732))/T*g(r(2.5/0.775, h(78732)));
 
     if (f("mlentil")) return d(3159, h(2916))/T*g(r(2, h(2916)));
     if (f("ulentil")) return d(9477, h(8748))/T*g(r(2, h(8748)));
@@ -949,10 +1013,10 @@ function calw(petal, angle) {
     if (f("qmissile_0") || f("qmissile(mecha)_0")) return d(229635/5, h(13122))/T*g(r(1.5, h(13122)));
     if (f("qmissile") || f("qmissile_1") || f("qmissile(mecha)") || f("qmissile(mecha)_1")) return d(229635, h(13122))/T*g(r(1.5, h(13122))+0.5);
 
-    if (f("morange")) return d(1944, h(1620))/T*g(r(3.5, h(1620)))*(3+dup);
-    if (f("uorange")) return d(5832, h(4860))/T*g(r(3.5, h(4860)))*(3+dup);
-    if (f("orange")) return d(17496, h(14580))/T*g(r(3.5, h(14580)))*(3+dup);
-    if (f("qorange")) return d(52488, h(43740))/T*g(r(3.5, h(43740)))*(3+dup);
+    if (f("morange")) return d(2430, h(1620))/T*g(r(3.5, h(1620)))*(3+dup);
+    if (f("uorange")) return d(7290, h(4860))/T*g(r(3.5, h(4860)))*(3+dup);
+    if (f("orange")) return d(21870, h(14580))/T*g(r(3.5, h(14580)))*(3+dup);
+    if (f("qorange")) return d(65610, h(43740))/T*g(r(3.5, h(43740)))*(3+dup);
 
     if (f("mpearl") || f("mpearl_0")) return d(4860, h(12150))/T*g(r(4, h(12150)));
     if (f("mpearl_1")) return d(4860, h(12150))/T*g(r(4, h(12150))+0.5);
@@ -963,28 +1027,28 @@ function calw(petal, angle) {
     if (f("qpearl") || f("qpearl_0")) return d(131220, h(328050))/T*g(r(4, h(328050)));
     if (f("qpearl_1")) return d(131220, h(328050))/T*g(r(4, h(328050))+0.5);
 
-    if (f("mpeas") || f("mpeas_0")) return d(3645, h(1215))/T*g(r(1.5, h(1215)));
-    if (f("mpeas_1") || f("mpeas_2") || f("mpeas_3") || f("mpeas_4") || f("mpeas_5") || f("mpeas_6")) return d(3645, h(1215))/T*g(r(1.5, h(1215))+0.5)*t();
-    if (f("upeas") || f("upeas_0")) return d(10935, h(3645))/T*g(r(1.5, h(3645)));
-    if (f("upeas_1") || f("upeas_2") || f("upeas_3") || f("upeas_4") || f("upeas_5") || f("upeas_6")) return d(10935, h(3645))/T*g(r(1.5, h(3645))+0.5)*t();
-    if (f("peas") || f("peas_0")) return d(32805, h(10935))/T*g(r(1.5, h(10935)));
-    if (f("peas_1") || f("peas_2") || f("peas_3") || f("peas_4") || f("peas_5") || f("peas_6")) return d(32805, h(10935))/T*g(r(1.5, h(10935))+0.5)*t();
-    if (f("qpeas") || f("qpeas_0")) return d(98415, h(32805))/T*g(r(1.5, h(32805)));
-    if (f("qpeas_1") || f("qpeas_2") || f("qpeas_3") || f("qpeas_4") || f("qpeas_5") || f("qpeas_6")) return d(98415, h(32805))/T*g(r(1.5, h(32805))+0.5)*t();
+    if (f("mpeas") || f("mpeas_0")) return d(4556.25, h(1215))/T*g(r(1.5, h(1215)));
+    if (f("mpeas_1") || f("mpeas_2") || f("mpeas_3") || f("mpeas_4") || f("mpeas_5") || f("mpeas_6")) return d(4556.25, h(1215))/T*g(r(1.5, h(1215))+0.5)*t();
+    if (f("upeas") || f("upeas_0")) return d(13668.75, h(3645))/T*g(r(1.5, h(3645)));
+    if (f("upeas_1") || f("upeas_2") || f("upeas_3") || f("upeas_4") || f("upeas_5") || f("upeas_6")) return d(13668.75, h(3645))/T*g(r(1.5, h(3645))+0.5)*t();
+    if (f("peas") || f("peas_0")) return d(41006.25, h(10935))/T*g(r(1.5, h(10935)));
+    if (f("peas_1") || f("peas_2") || f("peas_3") || f("peas_4") || f("peas_5") || f("peas_6")) return d(41006.25, h(10935))/T*g(r(1.5, h(10935))+0.5)*t();
+    if (f("qpeas") || f("qpeas_0")) return d(123018.75, h(32805))/T*g(r(1.5, h(32805)));
+    if (f("qpeas_1") || f("qpeas_2") || f("qpeas_3") || f("qpeas_4") || f("qpeas_5") || f("qpeas_6")) return d(123018.75, h(32805))/T*g(r(1.5, h(32805))+0.5)*t();
 
     if (f("mpincer")) return d(1215, h(1215))/T*g(r(2.5, h(1215)));
     if (f("upincer")) return d(3645, h(3645))/T*g(r(2.5, h(3645)));
     if (f("pincer")) return d(10935, h(10935))/T*g(r(2.5, h(10935)));
     if (f("qpincer")) return d(32805, h(32805))/T*g(r(2.5, h(32805)));
 
-    if (f("mpollen_0")) return d(3078, h(405))/T*g(r(2, h(405)))*(3+dup);
-    if (f("mpollen") || f("mpollen_1")) return d(3078, h(405))/T*g(r(2, h(405))+0.5)*(3+dup);
-    if (f("upollen_0")) return d(9234, h(1215))/T*g(r(2, h(1215)))*(3+dup);
-    if (f("upollen") || f("upollen_1")) return d(9234, h(1215))/T*g(r(2, h(1215))+0.5)*(3+dup);
-    if (f("pollen_0")) return d(27702, h(3645))/T*g(r(2, h(3645)))*(3+dup);
-    if (f("pollen") || f("pollen_1")) return d(27702, h(3645))/T*g(r(2, h(3645))+0.5)*(3+dup);
-    if (f("qpollen_0")) return d(83106, h(10935))/T*g(r(2, h(10935)))*(3+dup);
-    if (f("qpollen") || f("qpollen_1")) return d(83106, h(10935))/T*g(r(2, h(10935))+0.5)*(3+dup);
+    if (f("mpollen_0")) return d(3847.5, h(405))/T*g(r(2, h(405)))*(3+dup);
+    if (f("mpollen") || f("mpollen_1")) return d(3847.5, h(405))/T*g(r(2, h(405))+0.5)*(3+dup);
+    if (f("upollen_0")) return d(11542.5, h(1215))/T*g(r(2, h(1215)))*(3+dup);
+    if (f("upollen") || f("upollen_1")) return d(11542.5, h(1215))/T*g(r(2, h(1215))+0.5)*(3+dup);
+    if (f("pollen_0")) return d(34627.5, h(3645))/T*g(r(2, h(3645)))*(3+dup);
+    if (f("pollen") || f("pollen_1")) return d(34627.5, h(3645))/T*g(r(2, h(3645))+0.5)*(3+dup);
+    if (f("qpollen_0")) return d(103882.5, h(10935))/T*g(r(2, h(10935)))*(3+dup);
+    if (f("qpollen") || f("qpollen_1")) return d(103882.5, h(10935))/T*g(r(2, h(10935))+0.5)*(3+dup);
 
     if (f("mprivet")) return poisond*0.2/T*g(r(4*0.7**5))*poMult;
     if (f("uprivet")) return poisond*0.2/T*g(r(4*0.7**6))*poMult;
@@ -1001,10 +1065,10 @@ function calw(petal, angle) {
     if (f("rock")) return d(48114, h(65610))/T*g(r(3, h(65610)));
     if (f("qrock")) return d(144342, h(196830))/T*g(r(3, h(196830)));
 
-    if (f("msand")) return d(1215, h(303.75))/T*g(r(1.5, h(303.75)))*(4+dup);
-    if (f("usand")) return d(3645, h(911.25))/T*g(r(1.5, h(911.25)))*(4+dup);
-    if (f("sand")) return d(10935, h(2733.75))/T*g(r(1.5, h(2733.75)))*(4+dup);
-    if (f("qsand")) return d(32805, h(8201.25))/T*g(r(1.5, h(8201.25)))*(4+dup);
+    if (f("msand")) return d(1518.75, h(303.75))/T*g(r(1.5, h(303.75)))*(4+dup);
+    if (f("usand")) return d(4556.25, h(911.25))/T*g(r(1.5, h(911.25)))*(4+dup);
+    if (f("sand")) return d(13668.75, h(2733.75))/T*g(r(1.5, h(2733.75)))*(4+dup);
+    if (f("qsand")) return d(41006.25, h(8201.25))/T*g(r(1.5, h(8201.25)))*(4+dup);
 
     if (f("msawblade")) return d(9234, h(6075))/T*g(r(2.5, h(6075)));
     if (f("usawblade")) return d(27702, h(18225))/T*g(r(2.5, h(18225)));
@@ -1036,14 +1100,14 @@ function calw(petal, angle) {
     if (f("stinger(blood)")) return d(43740)/T*g(r(7.5))*(5+dup);
     if (f("qstinger(blood)")) return d(131220)/T*g(r(7.5))*(5+dup);
 
-    if (f("mtomato_0")) return d(1215, h(2430))/T*g(r(2.5, h(2430)));
-    if (f("mtomato") || f("mtomato_1")) return d(17010, h(2430))/T*g(r(2.5, h(2430))+1);
-    if (f("utomato_0")) return d(3645, h(7290))/T*g(r(2.5, h(7290)));
-    if (f("utomato") || f("utomato_1")) return d(51030, h(7290))/T*g(r(2.5, h(7290))+1);
-    if (f("tomato_0")) return d(10935, h(21870))/T*g(r(2.5, h(21870)));
-    if (f("tomato") || f("tomato_1")) return d(153090, h(21870))/T*g(r(2.5, h(21870))+1);
-    if (f("qtomato_0")) return d(32805, h(65610))/T*g(r(2.5, h(65610)));
-    if (f("qtomato") || f("qtomato_1")) return d(459270, h(65610))/T*g(r(2.5, h(65610))+1);
+    if (f("mtomato_0")) return d(1518.75, h(2430))/T*g(r(2.5, h(2430)));
+    if (f("mtomato") || f("mtomato_1")) return d(21262.5, h(2430))/T*g(r(2.5, h(2430))+1);
+    if (f("utomato_0")) return d(4556.25, h(7290))/T*g(r(2.5, h(7290)));
+    if (f("utomato") || f("utomato_1")) return d(63787.5, h(7290))/T*g(r(2.5, h(7290))+1);
+    if (f("tomato_0")) return d(13668.75, h(21870))/T*g(r(2.5, h(21870)));
+    if (f("tomato") || f("tomato_1")) return d(191362.5, h(21870))/T*g(r(2.5, h(21870))+1);
+    if (f("qtomato_0")) return d(41006.25, h(65610))/T*g(r(2.5, h(65610)));
+    if (f("qtomato") || f("qtomato_1")) return d(574087.5, h(65610))/T*g(r(2.5, h(65610))+1);
 
     if (f("mtriangle")) return d(1215+972*(mtri-1), h(2430))/T*g(r(2.0, h(2430)));
     if (f("utriangle")) return d(3645+2916*(utri-1), h(7290))/T*g(r(2.0, h(7290)));

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DPS Build Analyzer v3.0.1</title>
+    <title>DPS Build Analyzer v3.1.0</title>
     <!-- 使用本地准备好的 favicon.png -->
     <link rel="icon" type="image/png" href="favicon.png">
 
@@ -508,6 +508,15 @@
     <div class="modal-content">
         <span class="close-btn" onclick="toggleModal()">&times;</span>
         <h2>更新日志</h2>
+        <h3>v3.1.0 (2026.12.14)</h3>
+        <ul>
+            <li>新增 Unique 限定花瓣 <code>fossil</code>：伤害 32805、耐久 669222、冷却 10s、固定护甲 20995.2；有效体伤不高于护甲时，DPS 按“单次伤害（扣除生物护甲）× 250 次/秒”计算</li>
+            <li>更新花瓣 / 生物的伤害与抗伤属性表：新增 <code>Beetle-Hel</code>、<code>Beetle-Mummy</code>、<code>Beetle-Pharaoh</code>、<code>Baby-Termite</code> 等；调整 <code>Crab</code>、<code>Crab-Mecha</code>、<code>Spider-Mecha</code>、<code>Leafbug</code>、<code>Bush</code>、<code>Shell</code>、<code>Ant-Egg</code> 等属性；<code>Jelly</code> 抗伤属性改为 Soft</li>
+            <li>修正属性规则：<code>claw</code> 额外伤害改为 Normal、<code>battery</code> 归为 Lightning、Normal 打 Armored 改为 1x；<code>carrot</code> 改为 Normal 伤害 / Soft 抗伤</li>
+            <li>支持 <code>Hel Spider</code> / <code>Spider-Hel</code> 等两种定语语序，生物输入自动填充同步支持</li>
+            <li>调整 <code>dust</code> / <code>clay</code> / <code>bean</code> / <code>leaf</code> / <code>broccoli</code> / <code>tomato</code> / <code>orange</code> / <code>peas</code> / <code>sand</code> / <code>dandelion</code> / <code>pollen</code> / <code>grapes</code> / <code>carrot</code> 的 Mythic ~ Unique 数值</li>
+            <li>修复已知问题</li>
+        </ul>
         <h3>v3.0.1 (2026.12.10)</h3>
         <ul>
             <li><code>sawblade</code> 系列花瓣攻击力下调 5%（m / u / s / q 四档同步）</li>
@@ -598,7 +607,7 @@
 
 <div class="container">
     <div class="header">
-        <h1>DPS Build Analyzer v3.0.1</h1>
+        <h1>DPS Build Analyzer v3.1.0</h1>
         <p>花瓣 / 天赋 / 生物体伤 / 生物护甲 → 各花瓣 DPS 与总 DPS</p>
     </div>
 
@@ -919,7 +928,7 @@
         </details>
 
         <div class="author-info">
-            <p>版本：v3.0.1 | 更新于 2026.12.10</p>
+            <p>版本：v3.1.0 | 更新于 2026.12.14</p>
             <p>原作者：Hu0_gu0_4u31（florr：Huo_guo_tu31）</p>
         </div>
     </div>
@@ -1014,6 +1023,27 @@
             MOB_MAP[name] = { x: group.x, y: group.y, z: group.z };
         });
     });
+
+    // 后缀定语生物：游戏只显示基础名，这里把两种语序都映射到同一份数据
+    const MOB_ALIASES = {
+        spider_hel: "hel_spider",
+        wasp_hel: "hel_wasp",
+        beetle_hel: "hel_beetle",
+        beetle_mummy: "mummy_beetle",
+        beetle_pharaoh: "pharaoh_beetle",
+        crab_mecha: "mecha_crab",
+        spider_mecha: "mecha_spider",
+        wasp_mecha: "mecha_wasp",
+        flower_mecha: "mecha_flower",
+        worker_termite: "worket_termite"    // MOB_GROUPS 里的历史拼写
+    };
+
+    // 生物名归一化：小写，空格/连字符 → 下划线
+    function normalizeMobKey(name) {
+        return String(name || "").trim().toLowerCase()
+            .replace(/[\s\-]+/g, "_")
+            .replace(/_+/g, "_");
+    }
 
     function stepX(dir) {
         const xInput = document.getElementById('x');
@@ -1134,12 +1164,13 @@
 
         // 监听生物名称输入：体伤、护甲、花类标记、伤害属性、抗伤属性一起自动填充
         mobInput.addEventListener('input', function() {
-            let val = mobInput.value.trim();
-            if (MOB_MAP[val]) {
-                xInput.value = MOB_MAP[val].x;
-                yInput.value = MOB_MAP[val].y;
-                isFlowerInput.checked = (MOB_MAP[val].z === 1);
-                const info = getMobTypeInfo(val);
+            const key = normalizeMobKey(mobInput.value);
+            const base = MOB_MAP[key] ? key : MOB_ALIASES[key];
+            if (base && MOB_MAP[base]) {
+                xInput.value = MOB_MAP[base].x;
+                yInput.value = MOB_MAP[base].y;
+                isFlowerInput.checked = (MOB_MAP[base].z === 1);
+                const info = getMobTypeInfo(mobInput.value.trim());
                 document.getElementById('mob-dmg').value = info.atk;
                 document.getElementById('mob-body').value = info.body;
             }
