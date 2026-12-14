@@ -1037,11 +1037,12 @@
         worker_termite: "worket_termite"    // MOB_GROUPS 里的历史拼写
     };
 
-    // 生物名归一化：小写，空格/连字符 → 下划线
+    // 生物名归一化：小写，空格 / 连字符 → 下划线，并去掉首位多余下划线
     function normalizeMobKey(name) {
         return String(name || "").trim().toLowerCase()
             .replace(/[\s\-]+/g, "_")
-            .replace(/_+/g, "_");
+            .replace(/_+/g, "_")
+            .replace(/^_+|_+$/g, "");
     }
 
     function stepX(dir) {
