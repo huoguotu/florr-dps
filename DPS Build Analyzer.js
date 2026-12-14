@@ -58,14 +58,15 @@ function normTypeKey(s) {
 // 后缀定语（Cactus-Magic、Stinger-Blood、Leaf-Dead 等）同时收录两种语序。
 const PETAL_TYPES = {
     // Normal
+    carrot: ["Normal", "Soft"],
     rock: ["Normal", "Armored"],
     fossil: ["Normal", "Normal"],            // Unique 限定，固定护甲（见 fossilDps）
     // Poison（本体伤害另算：grapes/iris 本体 soft，pincer 本体 pierce，uranium 只有毒伤）
-    uranium: ["Poison", "Normal"],
-    privet: ["Poison", "Normal"],            // 纯毒伤，整列吃 Poison 倍率
     grapes: ["Soft", "Normal"],
     iris: ["Soft", "Normal"],
     pincer: ["Pierce", "Normal"],
+    privet: ["Poison", "Normal"],            // 纯毒伤，整列吃 Poison 倍率
+    uranium: ["Poison", "Normal"],
     // Lightning
     battery: ["Lightning", "Normal"],        // 电伤统一按 Lightning 属性
     laser: ["Lightning", "Normal"],          // 默认 = 电伤（laser_1 同此）
@@ -75,25 +76,19 @@ const PETAL_TYPES = {
     web_electric: ["Lightning", "Normal"],   // Web-Electric / Web-E / web(electric)
     electric_web: ["Lightning", "Normal"],
     web_e: ["Lightning", "Normal"],
-    web: ["Soft", "Normal"],
     // Blunt
     bone: ["Blunt", "Tough"],
     chip: ["Blunt", "Normal"],
     cog: ["Blunt", "Normal"],
-    compass: ["Blunt", "Normal"],
     corn: ["Blunt", "Tough"],
     dice: ["Blunt", "Normal"],
     heavy: ["Blunt", "Armored"],
-    magnet: ["Blunt", "Normal"],
-    moon: ["Blunt", "Armored"],
     pearl: ["Blunt", "Armored"],
-    plank: ["Blunt", "Tough"],
     // Pierce
     bur: ["Pierce", "Normal"],
     cactus: ["Pierce", "Tough"],
     cactus_magic: ["Pierce", "Tough"],
     magic_cactus: ["Pierce", "Tough"],
-    carrot: ["Normal", "Soft"],
     claw: ["Pierce", "Normal"],
     coral: ["Pierce", "Normal"],
     egg_beetle: ["Pierce", "Armored"],
@@ -106,15 +101,12 @@ const PETAL_TYPES = {
     missile: ["Pierce", "Normal"],
     missile_mecha: ["Pierce", "Normal"],
     mecha_missile: ["Pierce", "Normal"],
-    sawblade: ["Pierce", "Normal"],          // 新列表未收录，暂保留原属性
     stinger: ["Pierce", "Normal"],
     stinger_blood: ["Pierce", "Normal"],
     blood_stinger: ["Pierce", "Normal"],
-    triangle: ["Pierce", "Normal"],          // 新列表未收录，暂保留原属性
     // Soft
     bean: ["Soft", "Normal"],
     broccoli: ["Soft", "Normal"],
-    bulb: ["Soft", "Normal"],
     clay: ["Soft", "Normal"],
     clover: ["Soft", "Normal"],
     dahlia: ["Soft", "Normal"],
@@ -131,9 +123,6 @@ const PETAL_TYPES = {
     orange: ["Soft", "Normal"],
     peas: ["Soft", "Normal"],
     pollen: ["Soft", "Normal"],
-    poo: ["Soft", "Normal"],
-    rose: ["Soft", "Normal"],
-    rubber: ["Soft", "Normal"],
     sand: ["Soft", "Normal"],
     soil: ["Soft", "Normal"],
     starfish: ["Soft", "Normal"],
@@ -204,7 +193,6 @@ const MOB_TYPES = {
     bubble: ["Soft", "Soft"],
     bush: ["Soft", "Soft"],
     bee: ["Soft", "Pierce"],
-    bumble_bee: ["Soft", "Normal"],          // 新列表未收录，暂保留
     dandelion: ["Soft", "Soft"],
     firefly: ["Soft", "Soft"],
     magic_firefly: ["Soft", "Soft"],
