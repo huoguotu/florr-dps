@@ -61,6 +61,7 @@ const PETAL_TYPES = {
     carrot: ["Normal", "Soft"],
     rock: ["Normal", "Armored"],
     fossil: ["Normal", "Normal"],            // Unique 限定，固定护甲（见 fossilDps）
+    crystal: ["Normal", "Normal"],           // 冷却 2.5s，m 2430 / 1215，各档 ×3
     // Poison（本体伤害另算：grapes/iris 本体 soft，pincer 本体 pierce，uranium 只有毒伤）
     grapes: ["Soft", "Normal"],
     iris: ["Soft", "Normal"],
@@ -179,6 +180,7 @@ const MOB_TYPES = {
     tomb: ["Armored", "Blunt"],
     wasp_mecha: ["Armored", "Pierce"],
     mecha_wasp: ["Armored", "Pierce"],
+    scarab: ["Armored", "Normal"],
 
     // Tough 抗伤
     ant_hole: ["Tough", "Normal"],
@@ -224,12 +226,15 @@ function petalTypesOf(token) {
     return ["Normal", "Normal"];
 }
 
-// 生物名 → 属性；支持稀有度前缀（m/u/s/q）与两种定语语序
+// 生物名 → 属性；支持稀有度前缀（m/u/s/q，可与名字直接相连或用 "_" 分隔）与两种定语语序
 function mobTypesOf(name) {
     const n = normTypeKey(name);
     if (!n) return ["Normal", "Normal"];
     if (MOB_TYPES[n]) return MOB_TYPES[n];
-    if (n.length > 1 && "musq".indexOf(n[0]) !== -1 && MOB_TYPES[n.slice(1)]) return MOB_TYPES[n.slice(1)];
+    if (n.length > 1 && "musq".indexOf(n[0]) !== -1) {
+        if (n[1] === "_" && MOB_TYPES[n.slice(2)]) return MOB_TYPES[n.slice(2)];
+        if (MOB_TYPES[n.slice(1)]) return MOB_TYPES[n.slice(1)];
+    }
     return ["Normal", "Normal"];
 }
 
@@ -365,6 +370,12 @@ function cal(petal) {
     if (f("qbasic") || f("qclover") || f("qsalt") || f("qsoil") || f("qtalisman") || f("qyinyang") || f("tbasic")) return d(65610, h(65610))/r(2.5, h(65610));
 
     if (f("fossil") || f("qfossil")) return fossilDps(32805, h(669222), 20995.2);
+
+    // crystal：冷却 2.5s，Normal 伤害 / Normal 抗伤；m 档 2430 / 1215，每档 ×3
+    if (f("mcrystal")) return d(2430, h(1215))/r(2.5, h(1215));
+    if (f("ucrystal")) return d(7290, h(3645))/r(2.5, h(3645));
+    if (f("crystal")) return d(21870, h(10935))/r(2.5, h(10935));
+    if (f("qcrystal")) return d(65610, h(32805))/r(2.5, h(32805));
 
     if (f("mbattery")) return 8748*7/(r(2.5)+0.1) * dmgMult;
     if (petal.startsWith("mbattery_") || petal.startsWith("smbattery_")) return 8748*t()/(r(2.5)+0.1) * dmgMult;
@@ -760,6 +771,11 @@ function calw(petal, angle) {
         const hitsF = Math.ceil(phF / perHitF);
         return bigDmgSum(phF, perHitF, 32805 * dmgMult / phF, -ea) / T * g(r(10, 1, hitsF));
     }
+
+    if (f("mcrystal")) return d(2430, h(1215))/T*g(r(2.5, h(1215)));
+    if (f("ucrystal")) return d(7290, h(3645))/T*g(r(2.5, h(3645)));
+    if (f("crystal")) return d(21870, h(10935))/T*g(r(2.5, h(10935)));
+    if (f("qcrystal")) return d(65610, h(32805))/T*g(r(2.5, h(32805)));
 
     if (f("mbattery")) return 8748*7/(r(2.5)+0.1) * dmgMult;
     if (petal.startsWith("mbattery_") || petal.startsWith("smbattery_")) return 8748*t()/(r(2.5)+0.1) * dmgMult;
