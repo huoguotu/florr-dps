@@ -142,6 +142,122 @@
             display: block;
         }
 
+        /* --- 生物多层选择菜单 --- */
+        .mob-picker {
+            position: relative;
+        }
+
+        .mob-picker-display {
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 8px 12px;
+            border-radius: 6px;
+            font-size: 14px;
+            line-height: 20px;
+            cursor: pointer;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            min-height: 36px;
+            box-sizing: border-box;
+        }
+
+        .mob-picker-display::after {
+            content: "▾";
+            color: var(--text-muted);
+            font-size: 12px;
+            flex: none;
+        }
+
+        .mob-picker:hover .mob-picker-display,
+        .mob-picker.open .mob-picker-display {
+            border-color: var(--primary);
+        }
+
+        .mob-picker-menu {
+            display: none;
+            position: absolute;
+            left: 0;
+            top: 100%;
+            z-index: 300;
+            min-width: 100%;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 0 0 6px 6px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+            padding: 4px 0;
+        }
+
+        .mob-picker:hover .mob-picker-menu,
+        .mob-picker.open .mob-picker-menu {
+            display: block;
+        }
+
+        .mob-menu-list {
+            list-style: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        .mob-menu-list li {
+            position: relative;
+        }
+
+        .mob-option {
+            padding: 6px 14px;
+            font-size: 13px;
+            color: var(--text-main);
+            white-space: nowrap;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .mob-option:hover {
+            background-color: var(--btn-border);
+        }
+
+        .mob-arrow {
+            margin-left: auto;
+            color: var(--text-muted);
+            font-size: 10px;
+        }
+
+        .mob-submenu {
+            display: none;
+            position: absolute;
+            left: 100%;
+            top: 0;
+            z-index: 310;
+            min-width: 150px;
+            background-color: var(--input-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.4);
+            padding: 4px 0;
+        }
+
+        .mob-menu-list li:hover > .mob-submenu,
+        .mob-menu-list li.show-sub > .mob-submenu {
+            display: block;
+        }
+
+        .mob-submenu-wide {
+            min-width: 190px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .mob-atk {
+            color: var(--text-muted);
+        }
+
         .checkbox-container {
             display: flex;
             align-items: center;
@@ -629,7 +745,10 @@
 
             <div class="form-group">
                 <label>生物（自动填体伤/护甲/属性）</label>
-                <input type="text" id="mob" value="" placeholder="例：utarget_dummy" autocomplete="off">
+                <div id="mob-picker" class="mob-picker">
+                    <div id="mob-picker-display" class="mob-picker-display">自定义</div>
+                    <div id="mob-picker-menu" class="mob-picker-menu"></div>
+                </div>
             </div>
 
             <div class="form-group">
@@ -851,6 +970,7 @@
             <button class="btn-secondary btn-action" onclick="loadExample('2.5s wheel')">示例 7：2.5s wheel</button>
             <button class="btn-secondary btn-action" onclick="loadExample('poison')">示例 8：poison</button>
             <button class="btn-secondary btn-action" onclick="loadExample('claw gambler')">示例 9：claw gambler</button>
+            <button class="btn-secondary btn-action" onclick="loadExample('lightning leech')">示例 10：lightning leech</button>
         </div>
     </div>
 
@@ -875,7 +995,7 @@
                     </li>
                 </ul>
                 <p>4.
-                    “生物”输入框支持快捷输入生物名称，系统将自动填充对应的体伤、护甲、伤害属性、抗伤属性以及是否为花类，手动修改体伤或护甲会自动清空该框。</p>
+                    “生物”通过三级菜单选择（稀有度 → 抗伤属性 → 生物），选择后会自动填充体伤、护甲、伤害属性、抗伤属性以及是否为花类；选择“自定义”或手动修改体伤 / 护甲 / 属性后会回到自定义状态。</p>
             </div>
         </details>
 
@@ -1072,6 +1192,174 @@
         return null;
     }
 
+    // ===== 生物三级悬浮菜单：稀有度 → 抗伤属性 → 生物名 =====
+    const MOB_RARITY_LABELS = { m: "Mythic", u: "Ultra", s: "Super", q: "Unique" };
+    const MOB_BODY_ORDER = ["Normal", "Armored", "Tough", "Soft"];
+    // 定语在后：排序按基础名（Hel Spider 按 Spider 排），显示仍为定语在前
+    const MOB_SUFFIX_SORT = {
+        hel_spider: "Spider", hel_wasp: "Wasp", hel_beetle: "Beetle", hel_centipede: "Centipede",
+        mummy_beetle: "Beetle", pharaoh_beetle: "Beetle",
+        mecha_crab: "Crab", mecha_spider: "Spider", mecha_wasp: "Wasp"
+    };
+    const MOB_DISPLAY_OVERRIDES = { worket_termite: "Worker Termite" };
+    const MOB_TYPE_OVERRIDES = { worket_termite: "worker_termite" };
+
+    function mobDisplayName(base) {
+        if (MOB_DISPLAY_OVERRIDES[base]) return MOB_DISPLAY_OVERRIDES[base];
+        return base.split("_").map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(" ");
+    }
+
+    function buildMobTree() {
+        const tree = { m: [], u: [], s: [], q: [] };
+        const sNames = new Set();
+        MOB_GROUPS.forEach(group => {
+            const allM = group.names.every(n => n.startsWith("m"));
+            const allU = group.names.every(n => n.startsWith("u"));
+            if (!allM && !allU) group.names.forEach(n => sNames.add(n));
+        });
+        const add = (tier, base, group) => {
+            const info = getMobTypeInfo(MOB_TYPE_OVERRIDES[base] || base);
+            tree[tier].push({
+                base,
+                name: mobDisplayName(base),
+                sortKey: MOB_SUFFIX_SORT[base] || mobDisplayName(base),
+                x: group.x, y: group.y, z: group.z,
+                atk: info.atk, body: info.body
+            });
+        };
+        MOB_GROUPS.forEach(group => {
+            const allM = group.names.every(n => n.startsWith("m"));
+            const allU = group.names.every(n => n.startsWith("u"));
+            if (allM || allU) {
+                const tier = allM ? "m" : "u";
+                group.names.forEach(name => add(tier, name.slice(1), group));
+            } else {
+                group.names.forEach(name => {
+                    if (name.startsWith("s") && sNames.has(name.slice(1))) return; // s 前缀重复项
+                    add("s", name, group);
+                });
+            }
+        });
+        // Unique：体伤 ×3；标准护甲 583.2 不变，否则 s 护甲 ×3 − 1166.4
+        tree.s.forEach(e => {
+            tree.q.push(Object.assign({}, e, {
+                x: e.x * 3,
+                y: e.y === 583.2 ? 583.2 : Math.round((e.y * 3 - 1166.4) * 10) / 10
+            }));
+        });
+        return tree;
+    }
+
+    let MOB_TREE = null;
+
+    function setMobCustom() {
+        const display = document.getElementById("mob-picker-display");
+        if (display) display.textContent = "自定义";
+        const picker = document.getElementById("mob-picker");
+        if (picker) picker.classList.remove("open");
+    }
+
+    function selectMob(tier, entry) {
+        document.getElementById("x").value = entry.x;
+        document.getElementById("y").value = entry.y;
+        document.getElementById("is_flower").checked = (entry.z === 1);
+        document.getElementById("mob-dmg").value = entry.atk;
+        document.getElementById("mob-body").value = entry.body;
+        document.getElementById("mob-picker-display").textContent =
+            MOB_RARITY_LABELS[tier] + " " + entry.name;
+        const picker = document.getElementById("mob-picker");
+        if (picker) picker.classList.remove("open");
+    }
+
+    function selectMobByName(tier, base) {
+        if (!MOB_TREE) MOB_TREE = buildMobTree();
+        const entry = (MOB_TREE[tier] || []).find(e => e.base === base);
+        if (entry) selectMob(tier, entry);
+    }
+
+    function setupMobPicker() {
+        MOB_TREE = buildMobTree();
+        const picker = document.getElementById("mob-picker");
+        const menu = document.getElementById("mob-picker-menu");
+        const display = document.getElementById("mob-picker-display");
+
+        const root = document.createElement("ul");
+        root.className = "mob-menu-list";
+
+        // 自定义
+        const customLi = document.createElement("li");
+        const customOpt = document.createElement("div");
+        customOpt.className = "mob-option";
+        customOpt.textContent = "自定义";
+        customOpt.addEventListener("click", e => {
+            e.stopPropagation();
+            setMobCustom();
+        });
+        customLi.appendChild(customOpt);
+        root.appendChild(customLi);
+
+        ["m", "u", "s", "q"].forEach(tier => {
+            const rarityLi = document.createElement("li");
+            const rarityOpt = document.createElement("div");
+            rarityOpt.className = "mob-option";
+            rarityOpt.innerHTML = `<span>${MOB_RARITY_LABELS[tier]}</span><span class="mob-arrow">▶</span>`;
+            rarityOpt.addEventListener("click", e => {
+                e.stopPropagation();
+                rarityLi.classList.toggle("show-sub");
+            });
+            rarityLi.appendChild(rarityOpt);
+
+            const bodyList = document.createElement("ul");
+            bodyList.className = "mob-menu-list mob-submenu";
+
+            MOB_BODY_ORDER.forEach(body => {
+                const entries = MOB_TREE[tier].filter(e => e.body === body);
+                if (!entries.length) return;
+                entries.sort((a, b) => a.sortKey.localeCompare(b.sortKey) || a.name.localeCompare(b.name));
+
+                const bodyLi = document.createElement("li");
+                const bodyOpt = document.createElement("div");
+                bodyOpt.className = "mob-option";
+                bodyOpt.innerHTML = `<span>${body}</span><span class="mob-arrow">▶</span>`;
+                bodyOpt.addEventListener("click", e => {
+                    e.stopPropagation();
+                    bodyLi.classList.toggle("show-sub");
+                });
+                bodyLi.appendChild(bodyOpt);
+
+                const mobList = document.createElement("ul");
+                mobList.className = "mob-menu-list mob-submenu mob-submenu-wide";
+                entries.forEach(entry => {
+                    const li = document.createElement("li");
+                    const opt = document.createElement("div");
+                    opt.className = "mob-option";
+                    const atk = entry.atk === "Normal" ? "" : ` <span class="mob-atk">(${entry.atk})</span>`;
+                    opt.innerHTML = `<span>${entry.name}${atk}</span>`;
+                    opt.addEventListener("click", e => {
+                        e.stopPropagation();
+                        selectMob(tier, entry);
+                    });
+                    li.appendChild(opt);
+                    mobList.appendChild(li);
+                });
+                bodyLi.appendChild(mobList);
+                bodyList.appendChild(bodyLi);
+            });
+
+            rarityLi.appendChild(bodyList);
+            root.appendChild(rarityLi);
+        });
+
+        menu.appendChild(root);
+
+        // 点击显示框可展开/收起（触屏用），鼠标悬停由 CSS 控制
+        display.addEventListener("click", e => {
+            e.stopPropagation();
+            picker.classList.toggle("open");
+        });
+        document.addEventListener("click", () => picker.classList.remove("open"));
+    }
+
     function stepX(dir) {
         const xInput = document.getElementById('x');
         let val = parseFloat(xInput.value);
@@ -1086,7 +1374,7 @@
             }
             xInput.value = prevTier !== null ? prevTier : HP_TIERS_X[0];
         }
-        document.getElementById('mob').value = '';
+        setMobCustom();
     }
 
     function stepY(dir) {
@@ -1103,7 +1391,7 @@
             }
             yInput.value = prevTier !== null ? prevTier : -2147483648;
         }
-        document.getElementById('mob').value = '';
+        setMobCustom();
     }
 
     function handleModeChange() {
@@ -1186,31 +1474,19 @@
         const angleInput = document.getElementById('angle');
         const rotspeedInput = document.getElementById('rotspeed');
         const lentildisInput = document.getElementById('lentildis');
-        const mobInput = document.getElementById('mob');
         const isFlowerInput = document.getElementById('is_flower');
 
-        // 监听生物名称输入：体伤、护甲、花类标记、伤害属性、抗伤属性一起自动填充
-        mobInput.addEventListener('input', function() {
-            const base = resolveMobBase(mobInput.value);
-            if (base && MOB_MAP[base]) {
-                xInput.value = MOB_MAP[base].x;
-                yInput.value = MOB_MAP[base].y;
-                isFlowerInput.checked = (MOB_MAP[base].z === 1);
-                const info = getMobTypeInfo(mobInput.value.trim());
-                document.getElementById('mob-dmg').value = info.atk;
-                document.getElementById('mob-body').value = info.body;
-            }
-        });
-
-        // 如果手动修改体伤，清空生物名称框
+        // 手动修改体伤 / 护甲 / 属性后，生物选择回到“自定义”
         xInput.addEventListener('input', function() {
-            mobInput.value = '';
+            setMobCustom();
         });
 
-        // 如果手动修改护甲，清空生物名称框
         yInput.addEventListener('input', function() {
-            mobInput.value = '';
+            setMobCustom();
         });
+
+        document.getElementById('mob-dmg').addEventListener('change', setMobCustom);
+        document.getElementById('mob-body').addEventListener('change', setMobCustom);
 
         // 构筑输入变化时刷新 wheel 提示
         document.getElementById('build').addEventListener('input', updateWheelHint);
@@ -1323,6 +1599,7 @@
 
     // --- 初始化与计算逻辑 ---
     function init() {
+        setupMobPicker();
         initInputs();
         updateTP();
 
@@ -1476,10 +1753,11 @@
         const yInput = document.getElementById('y');
         const lentildisInput = document.getElementById('lentildis');
         const rotspeedInput = document.getElementById('rotspeed');
-        const mobInput = document.getElementById('mob');
         const isFlowerInput = document.getElementById('is_flower');
 
-        mobInput.value = '';
+        setMobCustom();
+        document.getElementById('mob-dmg').value = 'Normal';
+        document.getElementById('mob-body').value = 'Normal';
         xInput.value = 21870;
         yInput.value = 583.2;
         lentildisInput.value = 0;
@@ -1533,9 +1811,12 @@
             buildInput.value = '3claw 3ugl_';
             modeSelect.value = 'yy';
             setTalents('Et', 'Et', '-', '-', '-', '-', '-', '-', 'Un', '-', '-', 'M');
-            xInput.value = 32805;
-            yInput.value = 583.2;
-            isFlowerInput.checked = true;
+            selectMobByName('s', 'gambler');
+        } else if (type === 'lightning leech') {
+            buildInput.value = 'lightning_9 7gl_';
+            modeSelect.value = 'lentil';
+            setTalents('-', 'Et', '-', '-', '-', '-', 'S', '-', 'M', '-', '-', '-');
+            selectMobByName('s', 'leech');
         }
 
         handleModeChange();
