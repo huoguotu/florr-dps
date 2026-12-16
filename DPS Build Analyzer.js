@@ -136,7 +136,7 @@ const PETAL_TYPES = {
     gl: ["Soft", "Normal"]
 };
 
-// 生物：[抗伤属性, 伤害属性]。未收录的生物按 Normal / Normal 处理。
+// 生物：[抗伤属性, 体伤属性]。未收录的生物按 Normal / Normal 处理。
 // 后缀定语（Hel Spider、Crab-Mecha 等）同时收录两种语序。
 const MOB_TYPES = {
     target_dummy: ["Normal", "Normal"],
@@ -330,7 +330,7 @@ function d(pd, ph = 1, typ = "", spe = 0.0) {
 function _d(pd, ph = 1, typ = "", spe = 0.0) {
     let res = 0;
     let m = ph;
-    // 生物每次接触对花瓣造成的有效伤害（体伤 × 生物伤害属性对花瓣抗伤属性的倍率）
+    // 生物每次接触对花瓣造成的有效伤害（体伤 × 生物体伤属性对花瓣抗伤属性的倍率）
     const step = ed * takenMult;
     if (!(step > 0)) return 0;      // 防御：体伤 <= 0 时避免 while 死循环
     const factor = pd * dmgMult / ph;
@@ -426,6 +426,14 @@ function cal(petal) {
         }
         return parseInt(petal.slice(-1));
     };
+    // Chip：90% 闪避只对非 Poison / Lightning 伤害生效；否则每轮只攻击 1 次
+    const chipDps = (pd, ph) => {
+        const hp = h(ph);
+        if (mobAtkType === "Poison" || mobAtkType === "Lightning") {
+            return d(pd, hp) / r(2.5, hp);
+        }
+        return d(pd, hp) * 10 / (r(2.5, hp) + 0.9 ** 10 / (1 - 0.9 ** 10) * 0.04);
+    };
 
     if (f("mbasic") || f("mclover") || f("msalt") || f("msoil") || f("mtalisman") || f("myinyang")) return d(2430, h(2430))/r(2.5, h(2430));
     if (f("ubasic") || f("uclover") || f("usalt") || f("usoil") || f("utalisman") || f("uyinyang")) return d(7290, h(7290))/r(2.5, h(7290));
@@ -496,10 +504,10 @@ function cal(petal) {
     if (f("qcarrot_0")) return d(131220/5, h(118098))/r(1, h(118098));
     if (f("qcarrot") || f("qcarrot_1") || f("carrot_1")) return d(131220, h(118098))/(r(1, h(118098))+0.5);
 
-    if (f("mchip")) return d(1701, h(243))*10/(r(2.5, h(243))+0.9**10/(1-0.9**10)*0.04);
-    if (f("uchip")) return d(5103, h(729))*10/(r(2.5, h(729))+0.9**10/(1-0.9**10)*0.04);
-    if (f("chip")) return d(15309, h(2187))*10/(r(2.5, h(2187))+0.9**10/(1-0.9**10)*0.04);
-    if (f("qchip")) return d(45927, h(6561))*10/(r(2.5, h(6561))+0.9**10/(1-0.9**10)*0.04);
+    if (f("mchip")) return chipDps(1701, 243);
+    if (f("uchip")) return chipDps(5103, 729);
+    if (f("chip")) return chipDps(15309, 2187);
+    if (f("qchip")) return chipDps(45927, 6561);
 
     if (is_flower === "y") {
         if (f("mclaw_0")) return d(1215/2, h(2430))/r(3.5, h(2430));
@@ -828,6 +836,14 @@ function calw(petal, angle) {
         if (den === 0) return lap > 0 ? 1 / lap : 1;
         return Math.ceil(T * ang / den) / (lap * Math.ceil(T * ang / den) + 1);
     };
+    // Chip：90% 闪避只对非 Poison / Lightning 伤害生效；否则每轮只攻击 1 次
+    const chipDps = (pd, ph) => {
+        const hp = h(ph);
+        if (mobAtkType === "Poison" || mobAtkType === "Lightning") {
+            return d(pd, hp) / T * g(r(2.5, hp));
+        }
+        return d(pd, hp) * 10 / T * g(r(2.5, hp) + 0.9 ** 10 / (1 - 0.9 ** 10) * 0.04);
+    };
 
     if (f("mbasic") || f("mclover") || f("msalt") || f("msoil") || f("mtalisman") || f("myinyang")) return d(2430, h(2430))/T*g(r(2.5, h(2430)));
     if (f("ubasic") || f("uclover") || f("usalt") || f("usoil") || f("utalisman") || f("uyinyang")) return d(7290, h(7290))/T*g(r(2.5, h(7290)));
@@ -905,10 +921,10 @@ function calw(petal, angle) {
     if (f("carrot") || f("carrot_1")) return d(43740, h(39366))/T*g(r(1, h(39366))+0.5);
     if (f("qcarrot") || f("qcarrot_1") || f("carrot_1")) return d(131220, h(118098))/T*g(r(1, h(118098))+0.5);
 
-    if (f("mchip")) return d(1701, h(243))*10/T*g(r(2.5, h(243))+0.9**10/(1-0.9**10)*0.04);
-    if (f("uchip")) return d(5103, h(729))*10/T*g(r(2.5, h(729))+0.9**10/(1-0.9**10)*0.04);
-    if (f("chip")) return d(15309, h(2187))*10/T*g(r(2.5, h(2187))+0.9**10/(1-0.9**10)*0.04);
-    if (f("qchip")) return d(45927, h(6561))*10/T*g(r(2.5, h(6561))+0.9**10/(1-0.9**10)*0.04);
+    if (f("mchip")) return chipDps(1701, 243);
+    if (f("uchip")) return chipDps(5103, 729);
+    if (f("chip")) return chipDps(15309, 2187);
+    if (f("qchip")) return chipDps(45927, 6561);
 
     if (is_flower === "y") {
         if (f("mclaw_0")) return d(1215/2, h(2430))/T*g(r(3.5, h(2430)));
