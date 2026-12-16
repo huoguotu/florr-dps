@@ -213,7 +213,7 @@ const MOB_TYPES = {
     golden_leafbug: ["Armored", "Normal"]
 };
 
-// 花瓣 token → 属性；支持数量前缀已展开、稀有度前缀（m/u/s/q）、"_" 结尾、"_数字" 分支后缀
+// 花瓣 token → 属性；支持数量前缀已展开、稀有度前缀（m/u/s/q/t）、"_" 结尾、"_数字" 分支后缀
 function petalTypesOf(token) {
     const base = normTypeKey(token);
     if (!base) return ["Normal", "Normal"];
@@ -221,7 +221,7 @@ function petalTypesOf(token) {
     for (const v of variants) {
         if (!v) continue;
         if (PETAL_TYPES[v]) return PETAL_TYPES[v];
-        if (v.length > 1 && "musq".indexOf(v[0]) !== -1) {
+        if (v.length > 1 && "musqt".indexOf(v[0]) !== -1) {
             const rest = v.slice(1);
             if (PETAL_TYPES[rest]) return PETAL_TYPES[rest];
         }
@@ -244,6 +244,7 @@ function petalBaseCandidates(token) {
     for (const x of raws) {
         names.add(x);
         if (x.startsWith("et")) names.add(x.slice(2));
+        if (x.startsWith("t")) names.add(x.slice(1));
         if (x.length > 1 && "musq".includes(x[0])) names.add(x.slice(1));
     }
     return names;
@@ -263,13 +264,17 @@ function isDupCopyBlockedPetal(token) {
     return DUP_COPY_BLOCKED_BASES.some(n => names.has(n));
 }
 
-// Sdup 的限定：q / et 花瓣不受影响（Etdup 取消该限制）
+// Sdup 的限定：q / Eternal 花瓣不受影响（Etdup 取消该限制）
 function isHighRarityPetalToken(token) {
     const p = normTypeKey(token);
-    if (p.startsWith("q") || p.startsWith("et") || p === "tbasic") return true;
+    if (p.startsWith("q")) return true;
+    // 本身以 t 开头的基础花瓣（triangle / talisman / tomato 及其分支变体）不是 Eternal
+    const base = p.replace(/_+$/, "").replace(/_\d+$/, "");
+    if (base === "triangle" || base === "talisman" || base === "tomato") return false;
+    // Eternal 前缀 t（含已有的 tbasic）
+    if (p.startsWith("t")) return true;
     // fossil 仅 Unique 档，输入 fossil 时也按高稀有度处理
-    const base = p.replace(/_+$/, "").replace(/_\d+$/, "").replace(/^(?:et|[musq])/, "");
-    return base === "fossil" || base === "tbasic";
+    return base.replace(/^[musq]/, "") === "fossil";
 }
 
 // 生物名 → 属性；支持稀有度前缀（m/u/s/q，可与名字直接相连或用 "_" 分隔）与两种定语语序
@@ -406,7 +411,15 @@ function hr(rel, ph = 1) {
 }
 
 function cal(petal) {
-    const f = (name) => petal === name || petal === 's' + name;
+    const f = (name) => {
+        if (petal === name || petal === 's' + name) return true;
+        // Eternal 前缀 t：除 Fossil / Mjolnir 外，与 Unique (q) 分支共用
+        if (name[0] === 'q') {
+            const rest = name.slice(1);
+            if (rest !== 'fossil' && rest !== 'mjolnir' && petal === 't' + rest) return true;
+        }
+        return false;
+    };
     const t = () => {
         if (petal.length >= 2 && "0123456789".includes(petal[petal.length - 2])) {
             return parseInt(petal.slice(-2));
@@ -434,7 +447,7 @@ function cal(petal) {
     if (f("battery")) return 78732*9/(r(2.5)+0.1) * dmgMult;
     if (petal.startsWith("battery_") || petal.startsWith("sbattery_")) return 78732*t()/(r(2.5)+0.1) * dmgMult;
     if (f("qbattery")) return 236196*10/(r(2.5)+0.1) * dmgMult;
-    if (petal.startsWith("qbattery_") || petal.startsWith("sqbattery_")) return 236196*t()/(r(2.5)+0.1) * dmgMult;
+    if (petal.startsWith("qbattery_") || petal.startsWith("sqbattery_") || petal.startsWith("tbattery_")) return 236196*t()/(r(2.5)+0.1) * dmgMult;
 
     if (f("mbean") || f("mbean_0")) return d(6075, h(2916))/r(2, h(2916));
     if (f("mbean_1")) return d(9112.5, h(2916))/r(2, h(2916));
@@ -579,6 +592,7 @@ function cal(petal) {
     if (f("mfragment")) return d(243, h(243))/r(10, h(243));
     if (f("ufragment")) return d(364.5, h(364.5))/r(10, h(364.5))*2;
     if (f("fragment")) return d(729, h(729))/r(10, h(729))*3;
+    if (f("tfragment")) return d(2187, h(2187))/r(10, h(2187))*3;
     if (f("qmjolnir")) return d(328050, h(328050), "lightning")/r(8, h(328050));
 
     if (f("mglass")) return d(5346);
@@ -656,7 +670,7 @@ function cal(petal) {
     if (f("lightning")) return 26244*9/r(2.5)*dmgMult;
     if (petal.startsWith("lightning_")) return 26244*t()/r(2.5)*dmgMult;
     if (f("qlightning")) return 78732*10/r(2.5)*dmgMult;
-    if (petal.startsWith("qlightning_")) return 78732*t()/r(2.5)*dmgMult;
+    if (petal.startsWith("qlightning_") || petal.startsWith("tlightning_")) return 78732*t()/r(2.5)*dmgMult;
 
     if (f("mmissile_0") || f("mmissile(mecha)_0")) return d(8505/5, h(486))/r(1.5, h(486));
     if (f("mmissile") || f("mmissile_1") || f("mmissile(mecha)") || f("mmissile(mecha)_1")) return d(8505, h(486))/(r(1.5, h(486))+0.5);
@@ -791,7 +805,15 @@ function cal(petal) {
 }
 
 function calw(petal, angle) {
-    const f = (name) => petal === name || petal === 's' + name;
+    const f = (name) => {
+        if (petal === name || petal === 's' + name) return true;
+        // Eternal 前缀 t：除 Fossil / Mjolnir 外，与 Unique (q) 分支共用
+        if (name[0] === 'q') {
+            const rest = name.slice(1);
+            if (rest !== 'fossil' && rest !== 'mjolnir' && petal === 't' + rest) return true;
+        }
+        return false;
+    };
     const t = () => {
         if (petal.length >= 2 && "0123456789".includes(petal[petal.length - 2])) {
             return parseInt(petal.slice(-2));
@@ -834,7 +856,7 @@ function calw(petal, angle) {
     if (f("battery")) return 78732*9/(r(2.5)+0.1) * dmgMult;
     if (petal.startsWith("battery_") || petal.startsWith("sbattery_")) return 78732*t()/(r(2.5)+0.1) * dmgMult;
     if (f("qbattery")) return 236196*10/(r(2.5)+0.1) * dmgMult;
-    if (petal.startsWith("qbattery_") || petal.startsWith("sqbattery_")) return 236196*t()/(r(2.5)+0.1) * dmgMult;
+    if (petal.startsWith("qbattery_") || petal.startsWith("sqbattery_") || petal.startsWith("tbattery_")) return 236196*t()/(r(2.5)+0.1) * dmgMult;
 
     if (f("mbean") || f("mbean_0")) return d(6075, h(2916))/T*g(r(2, h(2916)));
     if (f("mbean_1")) return d(9112.5, h(2916))/T*g(r(2, h(2916)));
@@ -979,6 +1001,7 @@ function calw(petal, angle) {
     if (f("mfragment")) return d(243, h(243))/T*g(r(10, h(243)));
     if (f("ufragment")) return d(364.5, h(364.5))/T*g(r(10, h(364.5)))*2;
     if (f("fragment")) return d(729, h(729))/T*g(r(10, h(729)))*3;
+    if (f("tfragment")) return d(2187, h(2187))/T*g(r(10, h(2187)))*3;
     if (f("qmjolnir")) return d(328050, h(328050), "lightning")/T*g(r(8, h(328050)));
 
     if (f("mglass")) return d(5346)/T*g(1);
@@ -1056,7 +1079,7 @@ function calw(petal, angle) {
     if (f("lightning")) return 26244*9/T*g(r(2.5))*dmgMult;
     if (petal.startsWith("lightning_")) return 26244*t()/T*g(r(2.5))*dmgMult;
     if (f("qlightning")) return 78732*10/T*g(r(2.5))*dmgMult;
-    if (petal.startsWith("qlightning_")) return 78732*t()/T*g(r(2.5))*dmgMult;
+    if (petal.startsWith("qlightning_") || petal.startsWith("tlightning_")) return 78732*t()/T*g(r(2.5))*dmgMult;
 
     if (f("mmissile_0") || f("mmissile(mecha)_0")) return d(8505/5, h(486))/T*g(r(1.5, h(486)));
     if (f("mmissile") || f("mmissile_1") || f("mmissile(mecha)") || f("mmissile(mecha)_1")) return d(8505, h(486))/T*g(r(1.5, h(486))+0.5);
@@ -1275,12 +1298,12 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
 
     const hasExact = (arr, base) => arr.some(p => p === base || p === 's' + base || p.startsWith(base + '_') || p.startsWith('s' + base + '_'));
 
-    if (hasExact(build_arr, "qbur")) ea -= 9841.5;
+    if (hasExact(build_arr, "qbur") || hasExact(build_arr, "tbur")) ea -= 9841.5;
     else if (hasExact(build_arr, "bur")) ea -= 3280.5;
     else if (hasExact(build_arr, "ubur")) ea -= 1093.5;
     else if (hasExact(build_arr, "mbur")) ea -= 364.5;
 
-    if (hasExact(build_arr, "qclover")) luck += 0.9;
+    if (hasExact(build_arr, "qclover") || hasExact(build_arr, "tclover")) luck += 0.9;
     else if (hasExact(build_arr, "clover")) luck += 0.8;
     else if (hasExact(build_arr, "uclover")) luck += 0.7;
     else if (hasExact(build_arr, "mclover")) luck += 0.6;
@@ -1288,7 +1311,7 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
     rot += build_arr.filter(p => p === "mfaster" || p === "mfaster_").length * 1.5;
     rot += build_arr.filter(p => p === "ufaster" || p === "ufaster_").length * 1.7;
     rot += build_arr.filter(p => p === "faster" || p === "faster_" || p === "sfaster" || p === "sfaster_").length * 1.9;
-    rot += build_arr.filter(p => p === "qfaster" || p === "qfaster_").length * 2.1;
+    rot += build_arr.filter(p => p === "qfaster" || p === "qfaster_" || p === "tfaster" || p === "tfaster_").length * 2.1;
 
     let rot_tmp = rot;
     rot *= 0.3 + rotspeed * 0.7;
@@ -1297,10 +1320,10 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
     mdl = build_arr.filter(p => p === "mdl" || p === "mleaf(dead)" || p === "mdl_" || p === "mleaf(dead)_").length;
     udl = build_arr.filter(p => p === "udl" || p === "uleaf(dead)" || p === "udl_" || p === "uleaf(dead)_").length;
     dl = build_arr.filter(p => p === "dl" || p === "sdl" || p === "leaf(dead)" || p === "sleaf(dead)" || p === "dl_" || p === "sdl_" || p === "leaf(dead)_" || p === "sleaf(dead)_").length;
-    qdl = build_arr.filter(p => p === "qdl" || p === "qleaf(dead)" || p === "qdl_" || p === "qleaf(dead)_").length;
+    qdl = build_arr.filter(p => p === "qdl" || p === "qleaf(dead)" || p === "qdl_" || p === "qleaf(dead)_" || p === "tdl" || p === "tleaf(dead)" || p === "tdl_" || p === "tleaf(dead)_").length;
     ugl = build_arr.filter(p => p === "ugl" || p === "uleaf(golden)" || p === "ugl_" || p === "uleaf(golden)_").length;
     gl = build_arr.filter(p => p === "gl" || p === "sgl" || p === "leaf(golden)" || p === "sleaf(golden)" || p === "gl_" || p === "sgl_" || p === "leaf(golden)_" || p === "sleaf(golden)_").length;
-    qgl = build_arr.filter(p => p === "qgl" || p === "qleaf(golden)" || p === "qgl_" || p === "qleaf(golden)_").length;
+    qgl = build_arr.filter(p => p === "qgl" || p === "qleaf(golden)" || p === "qgl_" || p === "qleaf(golden)_" || p === "tgl" || p === "tleaf(golden)" || p === "tgl_" || p === "tleaf(golden)_").length;
 
     let hasPetal = (base) => build_arr.some(p => p === base || p === 's' + base || p.startsWith(base + '_') || p.startsWith('s' + base + '_'));
 
@@ -1308,32 +1331,32 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
     if (hasPetal("mgrapes")) poisond = Math.max(poisond, 6075/0.7);
     if (hasPetal("ugrapes")) poisond = Math.max(poisond, 18225/0.7);
     if (hasPetal("grapes")) poisond = Math.max(poisond, 54675/0.7);
-    if (hasPetal("qgrapes")) poisond = Math.max(poisond, 164025/0.7);
+    if (hasPetal("qgrapes") || hasPetal("tgrapes")) poisond = Math.max(poisond, 164025/0.7);
     if (is_flower === "y") {
         if (hasPetal("miris")) poisond = Math.max(poisond, 5670/2);
         if (hasPetal("uiris")) poisond = Math.max(poisond, 17010/2);
         if (hasPetal("iris")) poisond = Math.max(poisond, 51030/2);
-        if (hasPetal("qiris")) poisond = Math.max(poisond, 153090/2);
+        if (hasPetal("qiris") || hasPetal("tiris")) poisond = Math.max(poisond, 153090/2);
     } else {
         if (hasPetal("miris")) poisond = Math.max(poisond, 5670);
         if (hasPetal("uiris")) poisond = Math.max(poisond, 17010);
         if (hasPetal("iris")) poisond = Math.max(poisond, 51030);
-        if (hasPetal("qiris")) poisond = Math.max(poisond, 153090);
+        if (hasPetal("qiris") || hasPetal("tiris")) poisond = Math.max(poisond, 153090);
     }
     if (hasPetal("mpincer")) poisond = Math.max(poisond, 4860);
     if (hasPetal("upincer")) poisond = Math.max(poisond, 14580);
     if (hasPetal("pincer")) poisond = Math.max(poisond, 43740);
-    if (hasPetal("qpincer")) poisond = Math.max(poisond, 131220);
+    if (hasPetal("qpincer") || hasPetal("tpincer")) poisond = Math.max(poisond, 131220);
     if (is_flower === "y") {
         if (hasPetal("muranium")) poisond = Math.max(poisond, 12150/4);
         if (hasPetal("uuranium")) poisond = Math.max(poisond, 36450/4);
         if (hasPetal("uranium")) poisond = Math.max(poisond, 109350/4);
-        if (hasPetal("quranium")) poisond = Math.max(poisond, 328050/4);
+        if (hasPetal("quranium") || hasPetal("turanium")) poisond = Math.max(poisond, 328050/4);
     } else {
         if (hasPetal("muranium")) poisond = Math.max(poisond, 12150);
         if (hasPetal("uuranium")) poisond = Math.max(poisond, 36450);
         if (hasPetal("uranium")) poisond = Math.max(poisond, 109350);
-        if (hasPetal("quranium")) poisond = Math.max(poisond, 328050);
+        if (hasPetal("quranium") || hasPetal("turanium")) poisond = Math.max(poisond, 328050);
     }
     poisond *= poison;
 
