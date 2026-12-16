@@ -181,6 +181,8 @@ const MOB_TYPES = {
     wasp_mecha: ["Armored", "Pierce"],
     mecha_wasp: ["Armored", "Pierce"],
     scarab: ["Armored", "Normal"],
+    scarab_golden: ["Armored", "Normal"],
+    golden_scarab: ["Armored", "Normal"],
 
     // Tough 抗伤
     ant_hole: ["Tough", "Normal"],

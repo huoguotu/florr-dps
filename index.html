@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DPS Build Analyzer v3.3.0</title>
+    <title>DPS Build Analyzer v3.4.0</title>
     <!-- 使用本地准备好的 favicon.png -->
     <link rel="icon" type="image/png" href="favicon.png">
 
@@ -624,6 +624,10 @@
     <div class="modal-content">
         <span class="close-btn" onclick="toggleModal()">&times;</span>
         <h2>更新日志</h2>
+        <h3>v3.4.0 (2026.12.16)</h3>
+        <ul>
+            <li>新增生物 <code>scarab_golden</code></li>
+        </ul>
         <h3>v3.3.0 (2026.12.15)</h3>
         <ul>
             <li>生物选择改为三级悬浮菜单，新增 Unique 档</li>
@@ -737,7 +741,7 @@
 
 <div class="container">
     <div class="header">
-        <h1>DPS Build Analyzer v3.3.0</h1>
+        <h1>DPS Build Analyzer v3.4.0</h1>
         <p>花瓣 / 天赋 / 生物体伤 / 生物护甲 → 各花瓣 DPS 与总 DPS</p>
     </div>
 
@@ -1062,7 +1066,7 @@
         </details>
 
         <div class="author-info">
-            <p>版本：v3.3.0 | 更新于 2026.12.15</p>
+            <p>版本：v3.4.0 | 更新于 2026.12.16</p>
             <p>原作者：Hu0_gu0_4u31（florr：Huo_guo_tu31）</p>
         </div>
     </div>
@@ -1099,7 +1103,7 @@
         { x: 729, y: 194.4, z: 0, names: ["mant_egg", "mfire_ant_egg", "mgarbage", "mtermite_egg", "mtomb"] },
         { x: 972, y: 194.4, z: 0, names: ["mbarrel"] },
         { x: 1215, y: 194.4, z: 0, names: ["mbubble", "mfirefly", "mmagic_firefly", "mworm_guts"] },
-        { x: 2430, y: 194.4, z: 0, names: ["mtarget_dummy", "mbaby_ant", "mbaby_termite", "mbush", "mcentipede", "mdesert_centipede", "mevil_centipede", "mfly", "mghost", "mmoth", "mqueen_ant", "mrock", "mladybug", "mdark_ladybug", "mshiny_ladybug", "mleech", "mshell", "msoldier_ant", "msoldier_termite", "msponge", "msquare", "mtermite_overmind", "mworker_ant", "mworket_termite", "mscarab"] },
+        { x: 2430, y: 194.4, z: 0, names: ["mtarget_dummy", "mbaby_ant", "mbaby_termite", "mbush", "mcentipede", "mdesert_centipede", "mevil_centipede", "mfly", "mghost", "mmoth", "mqueen_ant", "mrock", "mladybug", "mdark_ladybug", "mshiny_ladybug", "mleech", "mshell", "msoldier_ant", "msoldier_termite", "msponge", "msquare", "mtermite_overmind", "mworker_ant", "mworket_termite", "mscarab", "mscarab_golden"] },
         { x: 3645, y: 194.4, z: 0, names: ["mant_hole", "mdandelion", "mscorpion", "mhel_spider", "mspider"] },
         { x: 4860, y: 194.4, z: 0, names: ["mbaby_fire_ant", "mbumble_bee", "mmantis", "mqueen_fire_ant", "mroach", "msoldier_fire_ant", "mstarfish", "mworker_fire_ant"] },
         { x: 6075, y: 194.4, z: 0, names: ["mcrab", "mjellyfish"] },
@@ -1117,7 +1121,7 @@
         { x: 2187, y: 583.2, z: 0, names: ["uant_egg", "ufire_ant_egg", "ugarbage", "utermite_egg", "utomb"] },
         { x: 2916, y: 583.2, z: 0, names: ["ubarrel"] },
         { x: 3645, y: 583.2, z: 0, names: ["ububble", "ufirefly", "umagic_firefly", "uworm_guts"] },
-        { x: 7290, y: 583.2, z: 0, names: ["utarget_dummy", "ubaby_ant", "ubaby_termite", "ubush", "ucentipede", "udesert_centipede", "uevil_centipede", "ufly", "ughost", "umoth", "uqueen_ant", "urock", "uladybug", "udark_ladybug", "ushiny_ladybug", "uleech", "ushell", "usoldier_ant", "usoldier_termite", "usponge", "usquare", "utermite_overmind", "uworker_ant", "uworket_termite", "uscarab"] },
+        { x: 7290, y: 583.2, z: 0, names: ["utarget_dummy", "ubaby_ant", "ubaby_termite", "ubush", "ucentipede", "udesert_centipede", "uevil_centipede", "ufly", "ughost", "umoth", "uqueen_ant", "urock", "uladybug", "udark_ladybug", "ushiny_ladybug", "uleech", "ushell", "usoldier_ant", "usoldier_termite", "usponge", "usquare", "utermite_overmind", "uworker_ant", "uworket_termite", "uscarab", "uscarab_golden"] },
         { x: 10935, y: 583.2, z: 0, names: ["uant_hole", "udandelion", "uscorpion", "uhel_spider", "uspider"] },
         { x: 14580, y: 583.2, z: 0, names: ["ubaby_fire_ant", "ubumble_bee", "umantis", "uqueen_fire_ant", "uroach", "usoldier_fire_ant", "ustarfish", "uworker_fire_ant"] },
         { x: 18225, y: 583.2, z: 0, names: ["ucrab", "ujellyfish"] },
@@ -1135,7 +1139,7 @@
         { x: 6561, y: 583.2, z: 0, names: ["ant_egg", "sant_egg", "fire_ant_egg", "sfire_ant_egg", "garbage", "sgarbage", "termite_egg", "stermite_egg", "tomb", "stomb"] },
         { x: 8748, y: 583.2, z: 0, names: ["barrel", "sbarrel"] },
         { x: 10935, y: 583.2, z: 0, names: ["bubble", "sbubble", "firefly", "sfirefly", "magic_firefly", "smagic_firefly", "worm_guts", "sworm_guts"] },
-        { x: 21870, y: 583.2, z: 0, names: ["target_dummy", "starget_dummy", "baby_ant", "sbaby_ant", "baby_termite", "sbaby_termite", "bush", "sbush", "centipede", "scentipede", "desert_centipede", "sdesert_centipede", "evil_centipede", "sevil_centipede", "fly", "sfly", "ghost", "sghost", "moth", "smoth", "queen_ant", "squeen_ant", "rock", "srock", "ladybug", "sladybug", "dark_ladybug", "sdark_ladybug", "shiny_ladybug", "sshiny_ladybug", "leech", "sleech", "shell", "sshell", "soldier_ant", "ssoldier_ant", "soldier_termite", "ssoldier_termite", "sponge", "ssponge", "square", "ssquare", "termite_overmind", "stermite_overmind", "worker_ant", "sworker_ant", "worket_termite", "sworket_termite", "scarab", "sscarab"] },
+        { x: 21870, y: 583.2, z: 0, names: ["target_dummy", "starget_dummy", "baby_ant", "sbaby_ant", "baby_termite", "sbaby_termite", "bush", "sbush", "centipede", "scentipede", "desert_centipede", "sdesert_centipede", "evil_centipede", "sevil_centipede", "fly", "sfly", "ghost", "sghost", "moth", "smoth", "queen_ant", "squeen_ant", "rock", "srock", "ladybug", "sladybug", "dark_ladybug", "sdark_ladybug", "shiny_ladybug", "sshiny_ladybug", "leech", "sleech", "shell", "sshell", "soldier_ant", "ssoldier_ant", "soldier_termite", "ssoldier_termite", "sponge", "ssponge", "square", "ssquare", "termite_overmind", "stermite_overmind", "worker_ant", "sworker_ant", "worket_termite", "sworket_termite", "scarab", "sscarab", "scarab_golden", "sscarab_golden"] },
         { x: 32805, y: 583.2, z: 0, names: ["ant_hole", "sant_hole", "dandelion", "sdandelion", "scorpion", "sscorpion", "hel_spider", "shel_spider", "spider", "sspider"] },
         { x: 43740, y: 583.2, z: 0, names: ["baby_fire_ant", "sbaby_fire_ant", "bumble_bee", "sbumble_bee", "mantis", "smantis", "queen_fire_ant", "squeen_fire_ant", "roach", "sroach", "soldier_fire_ant", "ssoldier_fire_ant", "starfish", "sstarfish", "worker_fire_ant", "sworker_fire_ant"] },
         { x: 54675, y: 583.2, z: 0, names: ["crab", "scrab", "jellyfish", "sjellyfish"] },
@@ -1205,9 +1209,10 @@
     const MOB_SUFFIX_SORT = {
         hel_spider: "Spider", hel_wasp: "Wasp", hel_beetle: "Beetle", hel_centipede: "Centipede",
         mummy_beetle: "Beetle", pharaoh_beetle: "Beetle",
-        mecha_crab: "Crab", mecha_spider: "Spider", mecha_wasp: "Wasp"
+        mecha_crab: "Crab", mecha_spider: "Spider", mecha_wasp: "Wasp",
+        scarab_golden: "Scarab"
     };
-    const MOB_DISPLAY_OVERRIDES = { worket_termite: "Worker Termite" };
+    const MOB_DISPLAY_OVERRIDES = { worket_termite: "Worker Termite", scarab_golden: "Golden Scarab" };
     const MOB_TYPE_OVERRIDES = { worket_termite: "worker_termite" };
 
     function mobDisplayName(base) {
