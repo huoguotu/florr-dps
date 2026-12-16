@@ -1,7 +1,7 @@
 // 全局变量
 let petalhealth, reload, summoner, luck, poison, dup, rot, tp, T, ed, ea, is_flower, dis, mdl, udl, dl, qdl, ugl, gl, qgl, poisond, mtri, utri, tri;
 // v3.0.0 属性系统：当前花瓣的伤害/抗伤属性与生物属性对应的倍率
-let mobBodyType = "Normal", mobAtkType = "Normal", dmgMult = 1, takenMult = 1, poMult = 1;
+let mobBodyType = "Normal", mobAtkType = "Normal", dmgMult = 1, takenMult = 1, poMult = 1, dodgeMult = 1;
 
 const ph_buff = {"-": 1, "C": 1.15, "Un": 1.15**2, "R": 1.15**3, "E": 1.15**4, "L": 1.15**5, "M": 1.15**6, "U": 1.15**7, "S": 1.15**8, "Et": 1.15**10};
 const ph_tp = {"-": 0, "C": 2, "Un": 6, "R": 12, "E": 20, "L": 30, "M": 42, "U": 56, "S": 72, "Et": 90};
@@ -19,7 +19,8 @@ const dup_buff = {"-": 0, "L": 1, "U": 2, "S": 3, "Et": 3};
 const dup_tp = {"-": 0, "L": 10, "U": 30, "S": 60, "Et": 100};
 const rot_buff = {"-": 0, "C": 0.6, "Un": 1.2, "R": 1.8, "E": 2.4, "L": 3};
 const rot_tp = {"-": 0, "C": 1, "Un": 3, "R": 6, "E": 10, "L": 15};
-const health_tp = {"-": 0, "C": 2, "Un": 7, "R": 15, "L": 25, "M": 45};
+const health_tp = {"-": 0, "C": 2, "Un": 7, "R": 15, "E": 26, "L": 40, "M": 57, "U": 77, "S": 98, "Et": 120};
+const sc_tp = {"-": 0, "L": 10, "M": 30};
 const medic_tp = {"-": 0, "C": 2, "Un": 7, "R": 15, "E": 26, "L": 40, "M": 57, "U": 77, "S": 100, "Et": 126};
 const ante_tp = {"-": 0, "R": 1, "E": 4, "L": 9};
 const reach_tp = {"-": 0, "R": 3, "M": 9, "S": 18};
@@ -275,6 +276,10 @@ function bigDmgSum(ph, step, factor, offset) {
 }
 
 function d(pd, ph = 1, typ = "", spe = 0.0) {
+    return _d(pd, ph, typ, spe) * dodgeMult;
+}
+
+function _d(pd, ph = 1, typ = "", spe = 0.0) {
     let res = 0;
     let m = ph;
     // 生物每次接触对花瓣造成的有效伤害（体伤 × 生物伤害属性对花瓣抗伤属性的倍率）
@@ -331,10 +336,10 @@ function fossilDps(pd, ph, armor) {
     const step = ed * takenMult;
     const hitDmg = Math.max(0, pd * dmgMult - ea);
     const perHit = step - armor;
-    if (perHit <= 0) return hitDmg * 250;
+    if (perHit <= 0) return hitDmg * 250 * dodgeMult;
     const hits = Math.ceil(ph / perHit);
     const total = bigDmgSum(ph, perHit, pd * dmgMult / ph, -ea);
-    return total / r(10, 1, hits);
+    return total / r(10, 1, hits) * dodgeMult;
 }
 
 function r(rel, ph = 1, hits = null) {
@@ -769,9 +774,9 @@ function calw(petal, angle) {
         const armorF = 20995.2, phF = h(669222);
         const stepF = ed * takenMult, perHitF = stepF - armorF;
         const hitDmgF = Math.max(0, 32805 * dmgMult - ea);
-        if (perHitF <= 0) return hitDmgF * 250 * (angle / 360);
+        if (perHitF <= 0) return hitDmgF * 250 * (angle / 360) * dodgeMult;
         const hitsF = Math.ceil(phF / perHitF);
-        return bigDmgSum(phF, perHitF, 32805 * dmgMult / phF, -ea) / T * g(r(10, 1, hitsF));
+        return bigDmgSum(phF, perHitF, 32805 * dmgMult / phF, -ea) / T * g(r(10, 1, hitsF)) * dodgeMult;
     }
 
     if (f("mcrystal")) return d(2430, h(1215))/T*g(r(2.5, h(1215)));
@@ -1179,10 +1184,15 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
         dup = dup_buff[talent_arr[6]]; tp += dup_tp[talent_arr[6]];
         rot = 2.5;
         if (talent_arr.length >= 8) { rot += rot_buff[talent_arr[7]]; tp += rot_tp[talent_arr[7]]; }
-        if (talent_arr.length >= 9) tp += health_tp[talent_arr[8]];
-        if (talent_arr.length >= 10) tp += medic_tp[talent_arr[9]];
-        if (talent_arr.length >= 11) tp += ante_tp[talent_arr[10]];
-        if (talent_arr.length >= 12) tp += reach_tp[talent_arr[11]];
+        if (talent_arr.length >= 9) tp += health_tp[talent_arr[8]] || 0;
+        // secondchance 仅在 health >= R 时可用
+        if (talent_arr.length >= 10) {
+            const scUnlocked = ["R", "E", "L", "M", "U", "S", "Et"].includes(talent_arr[8]);
+            if (scUnlocked) tp += sc_tp[talent_arr[9]] || 0;
+        }
+        if (talent_arr.length >= 11) tp += medic_tp[talent_arr[10]] || 0;
+        if (talent_arr.length >= 12) tp += ante_tp[talent_arr[11]] || 0;
+        if (talent_arr.length >= 13) tp += reach_tp[talent_arr[12]] || 0;
     } catch (e) {
         return { error: "输入有误（talent长度或内容错误）！" };
     }
@@ -1201,6 +1211,10 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
     mobBodyType = BODY_TYPE_NAMES.indexOf(mobBody) !== -1 ? mobBody : mobT[0];
     mobAtkType = DAMAGE_TYPE_NAMES.indexOf(mobDmg) !== -1 ? mobDmg : mobT[1];
     poMult = TYPE_MULT.Poison[mobBodyType];
+
+    // Fly：80% 闪避非 Lightning / Poison 的花瓣伤害（DPS 按 ×0.2 计）
+    const mobKey = normTypeKey(mobName);
+    const isFlyTarget = /^(?:[musq])?fly$/.test(mobKey);
 
     const hasExact = (arr, base) => arr.some(p => p === base || p === 's' + base || p.startsWith(base + '_') || p.startsWith('s' + base + '_'));
 
@@ -1280,6 +1294,7 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
         const pt = petalTypesOf(petal);
         dmgMult = TYPE_MULT[pt[0]][mobBodyType];
         takenMult = TYPE_MULT[mobAtkType][pt[1]];
+        dodgeMult = (isFlyTarget && pt[0] !== "Lightning" && pt[0] !== "Poison") ? 0.2 : 1;
         builds.push(petal);
         build_types.push(pt[0]);
         build_bodies.push(pt[1]);

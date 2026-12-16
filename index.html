@@ -81,7 +81,7 @@
 
         .talent-grid {
             display: grid;
-            grid-template-columns: repeat(13, minmax(85px, 1fr));
+            grid-template-columns: repeat(14, minmax(85px, 1fr));
             gap: 10px;
             margin-bottom: 24px;
         }
@@ -120,6 +120,11 @@
 
         .talent-grid .form-group select option {
             text-align: center;
+        }
+
+        .talent-grid .form-group select:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
         }
 
         .form-group input:focus, .form-group select:focus {
@@ -926,11 +931,20 @@
                 <option value="E">E</option>
                 <option value="L">L</option>
             </select></div>
-            <div class="form-group"><label>health/sc</label><select id="t-health" onchange="updateTP()">
+            <div class="form-group"><label>health</label><select id="t-health" onchange="updateTP()">
                 <option value="-">-</option>
                 <option value="C">C</option>
                 <option value="Un">Un</option>
                 <option value="R">R</option>
+                <option value="E">E</option>
+                <option value="L">L</option>
+                <option value="M">M</option>
+                <option value="U">U</option>
+                <option value="S">S</option>
+                <option value="Et">Et</option>
+            </select></div>
+            <div class="form-group"><label>sc</label><select id="t-sc" onchange="updateTP()">
+                <option value="-">-</option>
                 <option value="L">L</option>
                 <option value="M">M</option>
             </select></div>
@@ -1026,7 +1040,7 @@
                     </li>
                     <li>(4) 如果同一花瓣不同情况下有不同 dps，则在花瓣名后加上 _+数字 加以区分，不加则为默认，具体如下：
                         <ul>
-                            <li><code>battery</code> / <code>lightning</code>：可通过 <code>_+数字</code>
+                            <li>battery / lightning：可通过 _+数字
                                 后缀指定攻击对象数，如不加后缀则默认为最大攻击对象数。
                             </li>
                             <li>bean_0：周围有人；1：周围没人；默认为 0</li>
@@ -1055,13 +1069,13 @@
             <summary>天赋输入规范</summary>
             <div class="details-content">
                 <p>1. 天赋顺序分别为：ph(petal health)、reload、summon、luck、poison、cpoison(concentrated
-                    poison)、dup(duplicator)、rot(rotation speed)、health/sc(second chance)、medic、ante(antennae)、reach。</p>
-                <p>2. ph 至 luck、dup 至 rot、ante 至 reach 天赋：用等级表示，不点为 -，Common 为 C，以此类推，其中
+                    poison)、dup(duplicator)、rot(rotation speed)、health、sc(second chance)、medic、ante(antennae)、reach。</p>
+                <p>2. ph 至 luck、dup 至 rot、health、medic、ante 至 reach 天赋：用等级表示，不点为 -，Common 为 C，以此类推，其中
                     Unusual-Un，Ultra-U，Epic-E，Eternal-Et。</p>
                 <p>3. poison 天赋：用层数表示，不点为 -，点一层为 1，点满为 9。</p>
                 <p>4. cpoison 天赋：不点为 -，点为 S。</p>
-                <p>5. health/sc 天赋：用等级表示，Common Health 为 C（Un、R 同理），Rare Health+Legendary Second Chance 为 L（M
-                    同理）。</p>
+                <p>5. health 天赋：用等级表示，不点为 -，可选 C、Un、R、E、L、M、U、S、Et。</p>
+                <p>6. sc(second chance) 天赋：用等级表示，不点为 -，可选 L（Legendary）或 M（Mythic）；仅当 health 为 R 或更高时可用，health 低于 R 时自动变为 -。</p>
             </div>
         </details>
 
@@ -1262,8 +1276,10 @@
     }
 
     let MOB_TREE = null;
+    let selectedMobBase = "";
 
     function setMobCustom() {
+        selectedMobBase = "";
         const display = document.getElementById("mob-picker-display");
         if (display) display.textContent = "自定义";
         const picker = document.getElementById("mob-picker");
@@ -1271,6 +1287,7 @@
     }
 
     function selectMob(tier, entry) {
+        selectedMobBase = entry.base;
         document.getElementById("x").value = entry.x;
         document.getElementById("y").value = entry.y;
         document.getElementById("is_flower").checked = (entry.z === 1);
@@ -1570,7 +1587,8 @@
         cpoison: {"-": 0, "S": 15},
         dup: {"-": 0, "L": 10, "U": 30, "S": 60, "Et": 100},
         rot: {"-": 0, "C": 1, "Un": 3, "R": 6, "E": 10, "L": 15},
-        health: {"-": 0, "C": 2, "Un": 7, "R": 15, "L": 25, "M": 45},
+        health: {"-": 0, "C": 2, "Un": 7, "R": 15, "E": 26, "L": 40, "M": 57, "U": 77, "S": 98, "Et": 120},
+        sc: {"-": 0, "L": 10, "M": 30},
         medic: {"-": 0, "C": 2, "Un": 7, "R": 15, "E": 26, "L": 40, "M": 57, "U": 77, "S": 100, "Et": 126},
         ante: {"-": 0, "R": 1, "E": 4, "L": 9},
         reach: {"-": 0, "R": 3, "M": 9, "S": 18}
@@ -1590,6 +1608,12 @@
     }
 
     function updateTP() {
+        const healthSel = document.getElementById('t-health');
+        const scSel = document.getElementById('t-sc');
+        const scUnlocked = ["R", "E", "L", "M", "U", "S", "Et"].indexOf(healthSel.value) !== -1;
+        scSel.disabled = !scUnlocked;
+        if (!scUnlocked && scSel.value !== '-') scSel.value = '-';
+
         let totalTp = 45;
         totalTp += TP_DATA.ph[document.getElementById('t-ph').value];
         totalTp += TP_DATA.reload[document.getElementById('t-reload').value];
@@ -1599,7 +1623,8 @@
         totalTp += TP_DATA.cpoison[document.getElementById('t-cpoison').value];
         totalTp += TP_DATA.dup[document.getElementById('t-dup').value];
         totalTp += TP_DATA.rot[document.getElementById('t-rot').value];
-        totalTp += TP_DATA.health[document.getElementById('t-health').value];
+        totalTp += TP_DATA.health[healthSel.value];
+        totalTp += TP_DATA.sc[scSel.value];
         totalTp += TP_DATA.medic[document.getElementById('t-medic').value];
         totalTp += TP_DATA.ante[document.getElementById('t-ante').value];
         totalTp += TP_DATA.reach[document.getElementById('t-reach').value];
@@ -1672,6 +1697,7 @@
                     document.getElementById('t-dup').value,
                     document.getElementById('t-rot').value,
                     document.getElementById('t-health').value,
+                    document.getElementById('t-sc').value,
                     document.getElementById('t-medic').value,
                     document.getElementById('t-ante').value,
                     document.getElementById('t-reach').value
@@ -1679,7 +1705,7 @@
                 const talent = tValues.join(' ');
 
                 const result = analyze_for_web(build, talent, x, y, z, mode, lentildis, rotspeed, angle,
-            '', document.getElementById('mob-dmg').value, document.getElementById('mob-body').value);
+            selectedMobBase, document.getElementById('mob-dmg').value, document.getElementById('mob-body').value);
 
                 if (result.error) {
                     outputDiv.innerHTML = `<span style="color: #ef4444;">计算错误：${result.error}</span>`;
@@ -1741,7 +1767,7 @@
         container.innerHTML = html;
     }
 
-    function setTalents(ph, reload, summon, luck, poison, cpoison, dup, rot, health, medic, ante, reach) {
+    function setTalents(ph, reload, summon, luck, poison, cpoison, dup, rot, health, sc, medic, ante, reach) {
         document.getElementById('t-ph').value = ph;
         document.getElementById('t-reload').value = reload;
         document.getElementById('t-summon').value = summon;
@@ -1751,6 +1777,7 @@
         document.getElementById('t-dup').value = dup;
         document.getElementById('t-rot').value = rot;
         document.getElementById('t-health').value = health;
+        document.getElementById('t-sc').value = sc;
         document.getElementById('t-medic').value = medic;
         document.getElementById('t-ante').value = ante;
         document.getElementById('t-reach').value = reach;
@@ -1778,55 +1805,55 @@
         if (type === 'double Et claw') {
             buildInput.value = '3claw 4ugl_';
             modeSelect.value = 'yy';
-            setTalents('Et', 'Et', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-');
+            setTalents('Et', 'Et', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-');
         } else if (type === 'dup sawblade') {
             buildInput.value = 'sawblade 6ugl_';
             modeSelect.value = 'yy';
-            setTalents('M', 'Et', '-', '-', '-', '-', 'S', '-', '-', '-', '-', '-');
+            setTalents('M', 'Et', '-', '-', '-', '-', 'S', '-', '-', '-', '-', '-', '-');
         } else if (type === 'chip yy') {
             buildInput.value = '2chip bur_ 6ugl_';
             modeSelect.value = 'yy';
-            setTalents('-', 'Et', '-', '-', '-', '-', 'S', '-', 'M', '-', '-', '-');
+            setTalents('-', 'Et', '-', '-', '-', '-', 'S', '-', 'M', '-', '-', '-', '-');
         } else if (type === 'dust lentil 1') {
             buildInput.value = '2ugl 4dust bur 2ulentil';
             modeSelect.value = 'lentil';
-            setTalents('-', 'Et', '-', '-', '-', '-', 'S', '-', 'M', '-', '-', '-');
+            setTalents('-', 'Et', '-', '-', '-', '-', 'S', '-', 'M', '-', '-', '-', '-');
             lentildisInput.value = 0;
         } else if (type === 'dust lentil 2') {
             buildInput.value = '2ugl 4dust bur 2ulentil';
             modeSelect.value = 'lentil';
-            setTalents('-', 'Et', '-', '-', '-', '-', 'S', '-', 'M', '-', '-', '-');
+            setTalents('-', 'Et', '-', '-', '-', '-', 'S', '-', 'M', '-', '-', '-', '-');
             lentildisInput.value = 112;
         } else if (type === 'triangle wheel') {
             buildInput.value = 'faster 9triangle';
             modeSelect.value = 'wheel';
-            setTalents('Et', 'U', '-', '-', '-', '-', '-', 'L', 'M', '-', '-', 'S');
+            setTalents('Et', 'U', '-', '-', '-', '-', '-', 'L', 'M', '-', '-', '-', 'S');
             xInput.value = 7290;
             rotspeedInput.value = 1;
             document.getElementById('angle').value = '138°';
         } else if (type === '2.5s wheel') {
             buildInput.value = 'faster sawblade sawblade bean_1 bone corn leaf rock';
             modeSelect.value = 'wheel';
-            setTalents('Et', 'U', '-', '-', '-', '-', '-', 'L', 'M', '-', '-', 'S');
+            setTalents('Et', 'U', '-', '-', '-', '-', '-', 'L', 'M', '-', '-', '-', 'S');
             xInput.value = 7290;
             rotspeedInput.value = 1;
             document.getElementById('angle').value = '138°';
         } else if (type === 'poison') {
             buildInput.value = 'grapes 5privet ugl 2ulentil';
             modeSelect.value = 'lentil';
-            setTalents('-', 'Et', '-', '-', '9', 'S', '-', '-', 'M', '-', '-', '-');
+            setTalents('-', 'Et', '-', '-', '9', 'S', '-', '-', 'M', '-', '-', '-', '-');
             xInput.value = 109350;
             yInput.value = 583.2;
             lentildisInput.value = 0;
         } else if (type === 'claw gambler') {
             buildInput.value = '3claw 3ugl_';
             modeSelect.value = 'yy';
-            setTalents('Et', 'Et', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-');
+            setTalents('Et', 'Et', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-');
             selectMobByName('s', 'gambler');
         } else if (type === 'lightning leech') {
             buildInput.value = 'lightning_9 7ugl_';
             modeSelect.value = 'lentil';
-            setTalents('-', 'Et', '-', '-', '-', '-', 'S', '-', 'M', '-', '-', '-');
+            setTalents('-', 'Et', '-', '-', '-', '-', 'S', '-', 'M', '-', '-', '-', '-');
             selectMobByName('s', 'leech');
         }
 
