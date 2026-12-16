@@ -1281,7 +1281,7 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
         const medicVal = talent_arr[11] || "-";
         const anteVal0 = talent_arr[12] || "-";
         const reachVal0 = talent_arr[13] || "-";
-        const magnetismVal = talent_arr[14] || "-";
+        const magnetismVal0 = talent_arr[14] || "-";
         const sharpVal = talent_arr[15] || "-";
         const bodytoxVal0 = talent_arr[16] || "-";
 
@@ -1293,6 +1293,7 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
         const dupVal = loadoutRank >= LOADOUT_TALENT_LEVELS.indexOf("E") ? dupVal0 : "-";
         const anteVal = loadoutRank >= LOADOUT_TALENT_LEVELS.indexOf("C") ? anteVal0 : "-";
         const reachVal = loadoutRank >= LOADOUT_TALENT_LEVELS.indexOf("Un") ? reachVal0 : "-";
+        const magnetismVal = loadoutRank >= LOADOUT_TALENT_LEVELS.indexOf("L") ? magnetismVal0 : "-";
         const scVal = HEALTH_TALENT_LEVELS.indexOf(healthVal) >= HEALTH_TALENT_LEVELS.indexOf("R") ? scVal0 : "-";
         const bodytoxVal = sharpRank >= SHARP_TALENT_LEVELS.indexOf("M") ? bodytoxVal0 : "-";
 

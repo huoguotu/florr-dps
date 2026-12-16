@@ -1136,7 +1136,7 @@
                 <p>3. Loadout：- 表示默认 5 槽，C~L 分别代表 6~10 槽。</p>
                 <p>4. Poison：可选 -、C、Un、R(3)~R(9)；Concentrated Poison 可选 -、S。</p>
                 <p>5. 各天赋可选等级：Petal Health / Reload / Summoner / Luck / Health / Medic 可选 C~Et；Duplicator 可选 L、U、S、Et；Rotation Speed 可选 C~L；Second Chance 可选 L、M；Antennae 可选 R、E、L；Reach 可选 R、M、S；Magnetism 可选 M；Sharp Edges 可选 C~S；Body Toxicity 可选 U。</p>
-                <p>6. 前提关系（不满足时对应天赋自动变为 -）：Second Chance 要求 Health 到 R；Concentrated Poison 要求 Poison 到 Un；Duplicator 要求 Loadout 到 E；Antennae 要求 Loadout 到 C；Reach 要求 Loadout 到 Un；Body Toxicity 要求 Sharp Edges 到 M。</p>
+                <p>6. 前提关系（不满足时对应天赋自动变为 -）：Second Chance 要求 Health 到 R；Concentrated Poison 要求 Poison 到 Un；Duplicator 要求 Loadout 到 E；Antennae 要求 Loadout 到 C；Reach 要求 Loadout 到 Un；Magnetism 要求 Loadout 到 L；Body Toxicity 要求 Sharp Edges 到 M。</p>
             </div>
         </details>
 
@@ -1692,6 +1692,7 @@
         const dupSel = document.getElementById('t-dup');
         const anteSel = document.getElementById('t-ante');
         const reachSel = document.getElementById('t-reach');
+        const magnetismSel = document.getElementById('t-magnetism');
         const sharpSel = document.getElementById('t-sharp');
         const bodytoxSel = document.getElementById('t-bodytox');
 
@@ -1702,6 +1703,7 @@
         const dupOk = loadoutRank >= rank(TALENT_LEVELS.loadout, "E");
         const anteOk = loadoutRank >= rank(TALENT_LEVELS.loadout, "C");
         const reachOk = loadoutRank >= rank(TALENT_LEVELS.loadout, "Un");
+        const magnetismOk = loadoutRank >= rank(TALENT_LEVELS.loadout, "L");
         const sharpOk = rank(TALENT_LEVELS.sharp, sharpSel.value) >= rank(TALENT_LEVELS.sharp, "M");
 
         const lock = (sel, ok) => {
@@ -1713,6 +1715,7 @@
         lock(dupSel, dupOk);
         lock(anteSel, anteOk);
         lock(reachSel, reachOk);
+        lock(magnetismSel, magnetismOk);
         lock(bodytoxSel, sharpOk);
 
         let totalTp = 0;
@@ -1730,7 +1733,7 @@
         totalTp += TP_DATA.medic[document.getElementById('t-medic').value] || 0;
         totalTp += TP_DATA.ante[anteSel.value] || 0;
         totalTp += TP_DATA.reach[reachSel.value] || 0;
-        totalTp += TP_DATA.magnetism[document.getElementById('t-magnetism').value] || 0;
+        totalTp += TP_DATA.magnetism[magnetismSel.value] || 0;
         totalTp += TP_DATA.sharp[sharpSel.value] || 0;
         totalTp += TP_DATA.bodytox[bodytoxSel.value] || 0;
 
