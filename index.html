@@ -1457,10 +1457,10 @@
         updateWheelHint();
     }
 
-    // --- wheel 模式下 sawblade + lentil 的提示 ---
-    // sawblade 支持 u/q/s 三档（s 前缀可省略，即 sawblade = ssawblade），允许数量前缀与 "_" 结尾
-    const HINT_SAWBLADE_RE = /^\d*(?:s|u|q)?sawblade_?$/;
-    const HINT_LENTIL_RE = /^\d*(?:m|u|q|s)?lentil_?$/;
+    // --- wheel 模式下 sawblade + 至少两个 lentil 的提示 ---
+    // sawblade 支持 m/u/s/q 四档（s 前缀可省略，即 sawblade = ssawblade），允许数量前缀与 "_" 结尾
+    const HINT_SAWBLADE_RE = /^\d*(?:m|s|u|q)?sawblade_?$/;
+    const HINT_LENTIL_RE = /^(\d*)(?:m|u|q|s)?lentil_?$/;
 
     function updateWheelHint() {
         const hintEl = document.getElementById('wheel-hint');
@@ -1470,9 +1470,13 @@
             .trim().toLowerCase().split(/\s+/).filter(Boolean);
         const isWheel = document.getElementById('mode').value === 'wheel';
         const hasSawblade = tokens.some(t => HINT_SAWBLADE_RE.test(t));
-        const hasLentil = tokens.some(t => HINT_LENTIL_RE.test(t));
+        let lentilCount = 0;
+        tokens.forEach(t => {
+            const m = t.match(HINT_LENTIL_RE);
+            if (m) lentilCount += (m[1] ? parseInt(m[1], 10) : 1);
+        });
 
-        const show = isWheel && hasSawblade && hasLentil;
+        const show = isWheel && hasSawblade && lentilCount >= 2;
         hintEl.textContent = show
             ? '计算sawblade wheel的精确dps推荐使用lentil模式，并将lentil距离设为168'
             : '';
@@ -1813,35 +1817,35 @@
         } else if (type === 'chip yy') {
             buildInput.value = '2chip bur_ 6ugl_';
             modeSelect.value = 'yy';
-            setTalents('-', 'Et', '-', '-', '-', '-', 'S', '-', 'M', '-', '-', '-', '-');
+            setTalents('-', 'Et', '-', '-', '-', '-', 'S', '-', 'R', 'M', '-', '-', '-');
         } else if (type === 'dust lentil 1') {
             buildInput.value = '2ugl 4dust bur 2ulentil';
             modeSelect.value = 'lentil';
-            setTalents('-', 'Et', '-', '-', '-', '-', 'S', '-', 'M', '-', '-', '-', '-');
+            setTalents('-', 'Et', '-', '-', '-', '-', 'S', '-', 'R', 'M', '-', '-', '-');
             lentildisInput.value = 0;
         } else if (type === 'dust lentil 2') {
             buildInput.value = '2ugl 4dust bur 2ulentil';
             modeSelect.value = 'lentil';
-            setTalents('-', 'Et', '-', '-', '-', '-', 'S', '-', 'M', '-', '-', '-', '-');
+            setTalents('-', 'Et', '-', '-', '-', '-', 'S', '-', 'R', 'M', '-', '-', '-');
             lentildisInput.value = 112;
         } else if (type === 'triangle wheel') {
             buildInput.value = 'faster 9triangle';
             modeSelect.value = 'wheel';
-            setTalents('Et', 'U', '-', '-', '-', '-', '-', 'L', 'M', '-', '-', '-', 'S');
+            setTalents('Et', 'U', '-', '-', '-', '-', '-', 'L', 'R', 'M', '-', '-', 'S');
             xInput.value = 7290;
             rotspeedInput.value = 1;
             document.getElementById('angle').value = '138°';
         } else if (type === '2.5s wheel') {
             buildInput.value = 'faster sawblade sawblade bean_1 bone corn leaf rock';
             modeSelect.value = 'wheel';
-            setTalents('Et', 'U', '-', '-', '-', '-', '-', 'L', 'M', '-', '-', '-', 'S');
+            setTalents('Et', 'U', '-', '-', '-', '-', '-', 'L', 'R', 'M', '-', '-', 'S');
             xInput.value = 7290;
             rotspeedInput.value = 1;
             document.getElementById('angle').value = '138°';
         } else if (type === 'poison') {
             buildInput.value = 'grapes 5privet ugl 2ulentil';
             modeSelect.value = 'lentil';
-            setTalents('-', 'Et', '-', '-', '9', 'S', '-', '-', 'M', '-', '-', '-', '-');
+            setTalents('-', 'Et', '-', '-', '9', 'S', '-', '-', 'R', 'M', '-', '-', '-');
             xInput.value = 109350;
             yInput.value = 583.2;
             lentildisInput.value = 0;
@@ -1853,7 +1857,7 @@
         } else if (type === 'lightning leech') {
             buildInput.value = 'lightning_9 7ugl_';
             modeSelect.value = 'lentil';
-            setTalents('-', 'Et', '-', '-', '-', '-', 'S', '-', 'M', '-', '-', '-', '-');
+            setTalents('-', 'Et', '-', '-', '-', '-', 'S', '-', 'R', 'M', '-', '-', '-');
             selectMobByName('s', 'leech');
         }
 

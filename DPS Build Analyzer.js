@@ -229,6 +229,35 @@ function petalTypesOf(token) {
     return ["Normal", "Normal"];
 }
 
+// Duplicator：按全局 dup 增加子瓣数的花瓣（其余花瓣按“多一个副本”处理）
+function isMultiSubpetalPetal(token) {
+    const p = normTypeKey(token);
+    const raws = new Set([p]);
+    for (const x of [...raws]) {
+        raws.add(x.replace(/_+$/, ""));
+        raws.add(x.replace(/_\d+$/, ""));
+    }
+    for (const x of [...raws]) {
+        if (x.endsWith("_blood")) raws.add(x.slice(0, -6));
+    }
+    const names = new Set();
+    for (const x of raws) {
+        names.add(x);
+        if (x.startsWith("et")) names.add(x.slice(2));
+        if (x.length > 1 && "musq".includes(x[0])) names.add(x.slice(1));
+    }
+    return ["dandelion", "dust", "agg", "light", "orange", "pollen", "sand", "stinger"].some(n => names.has(n));
+}
+
+// Sdup 的限定：q / et 花瓣不受影响（Etdup 取消该限制）
+function isHighRarityPetalToken(token) {
+    const p = normTypeKey(token);
+    if (p.startsWith("q") || p.startsWith("et") || p === "tbasic") return true;
+    // fossil 仅 Unique 档，输入 fossil 时也按高稀有度处理
+    const base = p.replace(/_+$/, "").replace(/_\d+$/, "").replace(/^(?:et|[musq])/, "");
+    return base === "fossil" || base === "tbasic";
+}
+
 // 生物名 → 属性；支持稀有度前缀（m/u/s/q，可与名字直接相连或用 "_" 分隔）与两种定语语序
 function mobTypesOf(name) {
     const n = normTypeKey(name);
@@ -1197,9 +1226,21 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
         return { error: "输入有误（talent长度或内容错误）！" };
     }
 
+    let firstSlotExtra = 0;
     if (dup === 3) {
-        build_arr.unshift(build_arr[0]);
+        // Sdup / Etdup：保留 Udup 的全局子瓣加成，额外 +1 子瓣只作用于第一个槽位
         dup = 2;
+        const firstPetal = build_arr[0];
+        if (firstPetal) {
+            const allowHighRarity = talent_arr[6] === "Et";
+            if (allowHighRarity || !isHighRarityPetalToken(firstPetal)) {
+                if (isMultiSubpetalPetal(firstPetal)) {
+                    firstSlotExtra = 1;
+                } else {
+                    build_arr.unshift(firstPetal);
+                }
+            }
+        }
     }
     ed = x;
     ea = y;
@@ -1290,7 +1331,10 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
     let build_bodies = [];
     build_arr = build_arr.filter(p => p);
 
-    for (let petal of build_arr) {
+    const baseDup = dup;
+    for (let petalIndex = 0; petalIndex < build_arr.length; petalIndex++) {
+        const petal = build_arr[petalIndex];
+        dup = baseDup + ((petalIndex === 0 && firstSlotExtra) ? 1 : 0);
         const pt = petalTypesOf(petal);
         dmgMult = TYPE_MULT[pt[0]][mobBodyType];
         takenMult = TYPE_MULT[mobAtkType][pt[1]];
@@ -1306,6 +1350,7 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
             dps_vals.push(0);
         }
     }
+    dup = baseDup;
 
     if (poisond !== 0 && !isNaN(poisond)) {
         builds.push("poison");
