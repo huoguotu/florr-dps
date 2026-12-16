@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DPS Build Analyzer v3.6.1</title>
+    <title>DPS Build Analyzer v3.7.0</title>
     <!-- 使用本地准备好的 favicon.png -->
     <link rel="icon" type="image/png" href="favicon.png">
 
@@ -81,7 +81,7 @@
 
         .talent-grid {
             display: grid;
-            grid-template-columns: repeat(14, minmax(85px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
             gap: 10px;
             margin-bottom: 24px;
         }
@@ -110,6 +110,16 @@
             width: 100%;
             box-sizing: border-box;
             font-family: 'Ubuntu', sans-serif;
+        }
+
+        .talent-grid .form-group label {
+            white-space: normal;
+            text-align: center;
+            line-height: 1.25;
+            min-height: 30px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
         }
 
         .talent-grid .form-group select {
@@ -601,7 +611,7 @@
                 grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
             }
             .talent-grid {
-                grid-template-columns: repeat(7, 1fr);
+                grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
             }
         }
         @media (max-width: 600px) {
@@ -629,6 +639,12 @@
     <div class="modal-content">
         <span class="close-btn" onclick="toggleModal()">&times;</span>
         <h2>更新日志</h2>
+        <h3>v3.7.0 (2026.12.16)</h3>
+        <ul>
+            <li>天赋名称改为全名，新增 Loadout、Magnetism、Sharp Edges、Body Toxicity</li>
+            <li>调整 Poison 天赋等级名称，补充天赋前提关系</li>
+            <li>调整天赋 TP 计算，由 Loadout 提供基础槽位花费</li>
+        </ul>
         <h3>v3.6.1 (2026.12.16)</h3>
         <ul>
             <li>优化 <code>chip</code> 的闪避机制</li>
@@ -764,7 +780,7 @@
 
 <div class="container">
     <div class="header">
-        <h1>DPS Build Analyzer v3.6.1</h1>
+        <h1>DPS Build Analyzer v3.7.0</h1>
         <p>花瓣 / 天赋 / 生物体伤 / 生物护甲 → 各花瓣 DPS 与总 DPS</p>
     </div>
 
@@ -870,7 +886,15 @@
         </div>
 
         <div class="talent-grid">
-            <div class="form-group"><label>ph</label><select id="t-ph" onchange="updateTP()">
+            <div class="form-group"><label>Loadout</label><select id="t-loadout" onchange="updateTP()">
+                <option value="-">-</option>
+                <option value="C">C</option>
+                <option value="Un">Un</option>
+                <option value="R">R</option>
+                <option value="E">E</option>
+                <option value="L" selected>L</option>
+            </select></div>
+            <div class="form-group"><label>Petal Health</label><select id="t-ph" onchange="updateTP()">
                 <option value="-">-</option>
                 <option value="C">C</option>
                 <option value="Un">Un</option>
@@ -882,7 +906,7 @@
                 <option value="S">S</option>
                 <option value="Et" selected>Et</option>
             </select></div>
-            <div class="form-group"><label>reload</label><select id="t-reload" onchange="updateTP()">
+            <div class="form-group"><label>Reload</label><select id="t-reload" onchange="updateTP()">
                 <option value="-">-</option>
                 <option value="C">C</option>
                 <option value="Un">Un</option>
@@ -894,7 +918,7 @@
                 <option value="S">S</option>
                 <option value="Et" selected>Et</option>
             </select></div>
-            <div class="form-group"><label>summon</label><select id="t-summon" onchange="updateTP()">
+            <div class="form-group"><label>Summoner</label><select id="t-summon" onchange="updateTP()">
                 <option value="-">-</option>
                 <option value="C">C</option>
                 <option value="Un">Un</option>
@@ -906,7 +930,7 @@
                 <option value="S">S</option>
                 <option value="Et">Et</option>
             </select></div>
-            <div class="form-group"><label>luck</label><select id="t-luck" onchange="updateTP()">
+            <div class="form-group"><label>Luck</label><select id="t-luck" onchange="updateTP()">
                 <option value="-">-</option>
                 <option value="C">C</option>
                 <option value="Un">Un</option>
@@ -918,30 +942,30 @@
                 <option value="S">S</option>
                 <option value="Et">Et</option>
             </select></div>
-            <div class="form-group"><label>poison</label><select id="t-poison" onchange="updateTP()">
+            <div class="form-group"><label>Poison</label><select id="t-poison" onchange="updateTP()">
                 <option value="-">-</option>
-                <option value="1">1</option>
-                <option value="2">2</option>
-                <option value="3">3</option>
-                <option value="4">4</option>
-                <option value="5">5</option>
-                <option value="6">6</option>
-                <option value="7">7</option>
-                <option value="8">8</option>
-                <option value="9">9</option>
+                <option value="C">C</option>
+                <option value="Un">Un</option>
+                <option value="R(3)">R(3)</option>
+                <option value="R(4)">R(4)</option>
+                <option value="R(5)">R(5)</option>
+                <option value="R(6)">R(6)</option>
+                <option value="R(7)">R(7)</option>
+                <option value="R(8)">R(8)</option>
+                <option value="R(9)">R(9)</option>
             </select></div>
-            <div class="form-group"><label>cpoison</label><select id="t-cpoison" onchange="updateTP()">
+            <div class="form-group"><label>Concentrated Poison</label><select id="t-cpoison" onchange="updateTP()">
                 <option value="-">-</option>
                 <option value="S">S</option>
             </select></div>
-            <div class="form-group"><label>dup</label><select id="t-dup" onchange="updateTP()">
+            <div class="form-group"><label>Duplicator</label><select id="t-dup" onchange="updateTP()">
                 <option value="-">-</option>
                 <option value="L">L</option>
                 <option value="U">U</option>
                 <option value="S">S</option>
                 <option value="Et">Et</option>
             </select></div>
-            <div class="form-group"><label>rot</label><select id="t-rot" onchange="updateTP()">
+            <div class="form-group"><label>Rotation Speed</label><select id="t-rot" onchange="updateTP()">
                 <option value="-">-</option>
                 <option value="C">C</option>
                 <option value="Un">Un</option>
@@ -949,24 +973,7 @@
                 <option value="E">E</option>
                 <option value="L">L</option>
             </select></div>
-            <div class="form-group"><label>health</label><select id="t-health" onchange="updateTP()">
-                <option value="-">-</option>
-                <option value="C">C</option>
-                <option value="Un">Un</option>
-                <option value="R">R</option>
-                <option value="E">E</option>
-                <option value="L">L</option>
-                <option value="M">M</option>
-                <option value="U">U</option>
-                <option value="S">S</option>
-                <option value="Et">Et</option>
-            </select></div>
-            <div class="form-group"><label>sc</label><select id="t-sc" onchange="updateTP()">
-                <option value="-">-</option>
-                <option value="L">L</option>
-                <option value="M">M</option>
-            </select></div>
-            <div class="form-group"><label>medic</label><select id="t-medic" onchange="updateTP()">
+            <div class="form-group"><label>Health</label><select id="t-health" onchange="updateTP()">
                 <option value="-">-</option>
                 <option value="C">C</option>
                 <option value="Un">Un</option>
@@ -978,17 +985,53 @@
                 <option value="S">S</option>
                 <option value="Et">Et</option>
             </select></div>
-            <div class="form-group"><label>ante</label><select id="t-ante" onchange="updateTP()">
+            <div class="form-group"><label>Second Chance</label><select id="t-sc" onchange="updateTP()">
+                <option value="-">-</option>
+                <option value="L">L</option>
+                <option value="M">M</option>
+            </select></div>
+            <div class="form-group"><label>Medic</label><select id="t-medic" onchange="updateTP()">
+                <option value="-">-</option>
+                <option value="C">C</option>
+                <option value="Un">Un</option>
+                <option value="R">R</option>
+                <option value="E">E</option>
+                <option value="L">L</option>
+                <option value="M">M</option>
+                <option value="U">U</option>
+                <option value="S">S</option>
+                <option value="Et">Et</option>
+            </select></div>
+            <div class="form-group"><label>Antennae</label><select id="t-ante" onchange="updateTP()">
                 <option value="-">-</option>
                 <option value="R">R</option>
                 <option value="E">E</option>
                 <option value="L">L</option>
             </select></div>
-            <div class="form-group"><label>reach</label><select id="t-reach" onchange="updateTP()">
+            <div class="form-group"><label>Reach</label><select id="t-reach" onchange="updateTP()">
                 <option value="-">-</option>
                 <option value="R">R</option>
                 <option value="M">M</option>
                 <option value="S">S</option>
+            </select></div>
+            <div class="form-group"><label>Magnetism</label><select id="t-magnetism" onchange="updateTP()">
+                <option value="-">-</option>
+                <option value="M">M</option>
+            </select></div>
+            <div class="form-group"><label>Sharp Edges</label><select id="t-sharp" onchange="updateTP()">
+                <option value="-">-</option>
+                <option value="C">C</option>
+                <option value="Un">Un</option>
+                <option value="R">R</option>
+                <option value="E">E</option>
+                <option value="L">L</option>
+                <option value="M">M</option>
+                <option value="U">U</option>
+                <option value="S">S</option>
+            </select></div>
+            <div class="form-group"><label>Body Toxicity</label><select id="t-bodytox" onchange="updateTP()">
+                <option value="-">-</option>
+                <option value="U">U</option>
             </select></div>
 
             <div class="form-group">
@@ -1088,19 +1131,17 @@
         <details>
             <summary>天赋输入规范</summary>
             <div class="details-content">
-                <p>1. 天赋顺序分别为：ph(petal health)、reload、summon、luck、poison、cpoison(concentrated
-                    poison)、dup(duplicator)、rot(rotation speed)、health、sc(second chance)、medic、ante(antennae)、reach。</p>
-                <p>2. ph 至 luck、dup 至 rot、health、medic、ante 至 reach 天赋：用等级表示，不点为 -，Common 为 C，以此类推，其中
-                    Unusual-Un，Ultra-U，Epic-E，Eternal-Et。</p>
-                <p>3. poison 天赋：用层数表示，不点为 -，点一层为 1，点满为 9。</p>
-                <p>4. cpoison 天赋：不点为 -，点为 S。</p>
-                <p>5. health 天赋：用等级表示，不点为 -，可选 C、Un、R、E、L、M、U、S、Et。</p>
-                <p>6. sc(second chance) 天赋：用等级表示，不点为 -，可选 L（Legendary）或 M（Mythic）；仅当 health 为 R 或更高时可用，health 低于 R 时自动变为 -。</p>
+                <p>1. 天赋顺序分别为：Loadout、Petal Health、Reload、Summoner、Luck、Poison、Concentrated Poison、Duplicator、Rotation Speed、Health、Second Chance、Medic、Antennae、Reach、Magnetism、Sharp Edges、Body Toxicity。</p>
+                <p>2. 等级缩写：Common-C，Unusual-Un，Rare-R，Epic-E，Legendary-L，Mythic-M，Ultra-U，Super-S，Eternal-Et；不点为 -。</p>
+                <p>3. Loadout：- 表示默认 5 槽，C~L 分别代表 6~10 槽。</p>
+                <p>4. Poison：可选 -、C、Un、R(3)~R(9)；Concentrated Poison 可选 -、S。</p>
+                <p>5. 各天赋可选等级：Petal Health / Reload / Summoner / Luck / Health / Medic 可选 C~Et；Duplicator 可选 L、U、S、Et；Rotation Speed 可选 C~L；Second Chance 可选 L、M；Antennae 可选 R、E、L；Reach 可选 R、M、S；Magnetism 可选 M；Sharp Edges 可选 C~S；Body Toxicity 可选 U。</p>
+                <p>6. 前提关系（不满足时对应天赋自动变为 -）：Second Chance 要求 Health 到 R；Concentrated Poison 要求 Poison 到 Un；Duplicator 要求 Loadout 到 E；Antennae 要求 Loadout 到 C；Reach 要求 Loadout 到 Un；Body Toxicity 要求 Sharp Edges 到 M。</p>
             </div>
         </details>
 
         <div class="author-info">
-            <p>版本：v3.6.1 | 更新于 2026.12.16</p>
+            <p>版本：v3.7.0 | 更新于 2026.12.16</p>
             <p>原作者：Hu0_gu0_4u31（florr：Huo_guo_tu31）</p>
         </div>
     </div>
@@ -1603,11 +1644,12 @@
 
     // --- 实时 TP 计算逻辑 ---
     const TP_DATA = {
+        loadout: {"-": 0, "C": 3, "Un": 9, "R": 18, "E": 30, "L": 45},
         ph: {"-": 0, "C": 2, "Un": 6, "R": 12, "E": 20, "L": 30, "M": 42, "U": 56, "S": 72, "Et": 90},
         reload: {"-": 0, "C": 2, "Un": 8, "R": 18, "E": 30, "L": 46, "M": 66, "U": 90, "S": 118, "Et": 150},
         summon: {"-": 0, "C": 2, "Un": 7, "R": 15, "E": 26, "L": 40, "M": 57, "U": 77, "S": 100, "Et": 126},
         luck: {"-": 0, "C": 2, "Un": 5, "R": 9, "E": 14, "L": 20, "M": 27, "U": 35, "S": 44, "Et": 54},
-        poison: {"-": 0, "1": 1, "2": 3, "3": 6, "4": 9, "5": 12, "6": 15, "7": 18, "8": 21, "9": 24},
+        poison: {"-": 0, "C": 1, "Un": 3, "R(3)": 6, "R(4)": 9, "R(5)": 12, "R(6)": 15, "R(7)": 18, "R(8)": 21, "R(9)": 24},
         cpoison: {"-": 0, "S": 15},
         dup: {"-": 0, "L": 10, "U": 30, "S": 60, "Et": 100},
         rot: {"-": 0, "C": 1, "Un": 3, "R": 6, "E": 10, "L": 15},
@@ -1615,7 +1657,17 @@
         sc: {"-": 0, "L": 10, "M": 30},
         medic: {"-": 0, "C": 2, "Un": 7, "R": 15, "E": 26, "L": 40, "M": 57, "U": 77, "S": 100, "Et": 126},
         ante: {"-": 0, "R": 1, "E": 4, "L": 9},
-        reach: {"-": 0, "R": 3, "M": 9, "S": 18}
+        reach: {"-": 0, "R": 3, "M": 9, "S": 18},
+        magnetism: {"-": 0, "M": 15},
+        sharp: {"-": 0, "C": 2, "Un": 5, "R": 9, "E": 14, "L": 20, "M": 27, "U": 35, "S": 44},
+        bodytox: {"-": 0, "U": 10}
+    };
+
+    const TALENT_LEVELS = {
+        loadout: ["-", "C", "Un", "R", "E", "L"],
+        health: ["-", "C", "Un", "R", "E", "L", "M", "U", "S", "Et"],
+        poison: ["-", "C", "Un", "R(3)", "R(4)", "R(5)", "R(6)", "R(7)", "R(8)", "R(9)"],
+        sharp: ["-", "C", "Un", "R", "E", "L", "M", "U", "S"]
     };
 
     function calcLevel(tp) {
@@ -1632,26 +1684,55 @@
     }
 
     function updateTP() {
+        const loadoutSel = document.getElementById('t-loadout');
         const healthSel = document.getElementById('t-health');
         const scSel = document.getElementById('t-sc');
-        const scUnlocked = ["R", "E", "L", "M", "U", "S", "Et"].indexOf(healthSel.value) !== -1;
-        scSel.disabled = !scUnlocked;
-        if (!scUnlocked && scSel.value !== '-') scSel.value = '-';
+        const poisonSel = document.getElementById('t-poison');
+        const cpoisonSel = document.getElementById('t-cpoison');
+        const dupSel = document.getElementById('t-dup');
+        const anteSel = document.getElementById('t-ante');
+        const reachSel = document.getElementById('t-reach');
+        const sharpSel = document.getElementById('t-sharp');
+        const bodytoxSel = document.getElementById('t-bodytox');
 
-        let totalTp = 45;
-        totalTp += TP_DATA.ph[document.getElementById('t-ph').value];
-        totalTp += TP_DATA.reload[document.getElementById('t-reload').value];
-        totalTp += TP_DATA.summon[document.getElementById('t-summon').value];
-        totalTp += TP_DATA.luck[document.getElementById('t-luck').value];
-        totalTp += TP_DATA.poison[document.getElementById('t-poison').value];
-        totalTp += TP_DATA.cpoison[document.getElementById('t-cpoison').value];
-        totalTp += TP_DATA.dup[document.getElementById('t-dup').value];
-        totalTp += TP_DATA.rot[document.getElementById('t-rot').value];
-        totalTp += TP_DATA.health[healthSel.value];
-        totalTp += TP_DATA.sc[scSel.value];
-        totalTp += TP_DATA.medic[document.getElementById('t-medic').value];
-        totalTp += TP_DATA.ante[document.getElementById('t-ante').value];
-        totalTp += TP_DATA.reach[document.getElementById('t-reach').value];
+        const rank = (order, value) => order.indexOf(value);
+        const loadoutRank = rank(TALENT_LEVELS.loadout, loadoutSel.value);
+        const healthOk = rank(TALENT_LEVELS.health, healthSel.value) >= rank(TALENT_LEVELS.health, "R");
+        const poisonOk = rank(TALENT_LEVELS.poison, poisonSel.value) >= rank(TALENT_LEVELS.poison, "Un");
+        const dupOk = loadoutRank >= rank(TALENT_LEVELS.loadout, "E");
+        const anteOk = loadoutRank >= rank(TALENT_LEVELS.loadout, "C");
+        const reachOk = loadoutRank >= rank(TALENT_LEVELS.loadout, "Un");
+        const sharpOk = rank(TALENT_LEVELS.sharp, sharpSel.value) >= rank(TALENT_LEVELS.sharp, "M");
+
+        const lock = (sel, ok) => {
+            sel.disabled = !ok;
+            if (!ok && sel.value !== '-') sel.value = '-';
+        };
+        lock(scSel, healthOk);
+        lock(cpoisonSel, poisonOk);
+        lock(dupSel, dupOk);
+        lock(anteSel, anteOk);
+        lock(reachSel, reachOk);
+        lock(bodytoxSel, sharpOk);
+
+        let totalTp = 0;
+        totalTp += TP_DATA.loadout[loadoutSel.value] || 0;
+        totalTp += TP_DATA.ph[document.getElementById('t-ph').value] || 0;
+        totalTp += TP_DATA.reload[document.getElementById('t-reload').value] || 0;
+        totalTp += TP_DATA.summon[document.getElementById('t-summon').value] || 0;
+        totalTp += TP_DATA.luck[document.getElementById('t-luck').value] || 0;
+        totalTp += TP_DATA.poison[poisonSel.value] || 0;
+        totalTp += TP_DATA.cpoison[cpoisonSel.value] || 0;
+        totalTp += TP_DATA.dup[dupSel.value] || 0;
+        totalTp += TP_DATA.rot[document.getElementById('t-rot').value] || 0;
+        totalTp += TP_DATA.health[healthSel.value] || 0;
+        totalTp += TP_DATA.sc[scSel.value] || 0;
+        totalTp += TP_DATA.medic[document.getElementById('t-medic').value] || 0;
+        totalTp += TP_DATA.ante[anteSel.value] || 0;
+        totalTp += TP_DATA.reach[reachSel.value] || 0;
+        totalTp += TP_DATA.magnetism[document.getElementById('t-magnetism').value] || 0;
+        totalTp += TP_DATA.sharp[sharpSel.value] || 0;
+        totalTp += TP_DATA.bodytox[bodytoxSel.value] || 0;
 
         const lvl = calcLevel(totalTp);
         document.getElementById('tp-display').value = `${totalTp}TP/lv${lvl}`;
@@ -1712,6 +1793,7 @@
                 }
 
                 const tValues = [
+                    document.getElementById('t-loadout').value,
                     document.getElementById('t-ph').value,
                     document.getElementById('t-reload').value,
                     document.getElementById('t-summon').value,
@@ -1724,7 +1806,10 @@
                     document.getElementById('t-sc').value,
                     document.getElementById('t-medic').value,
                     document.getElementById('t-ante').value,
-                    document.getElementById('t-reach').value
+                    document.getElementById('t-reach').value,
+                    document.getElementById('t-magnetism').value,
+                    document.getElementById('t-sharp').value,
+                    document.getElementById('t-bodytox').value
                 ];
                 const talent = tValues.join(' ');
 
@@ -1791,7 +1876,8 @@
         container.innerHTML = html;
     }
 
-    function setTalents(ph, reload, summon, luck, poison, cpoison, dup, rot, health, sc, medic, ante, reach) {
+    function setTalents(loadout, ph, reload, summon, luck, poison, cpoison, dup, rot, health, sc, medic, ante, reach, magnetism, sharp, bodytox) {
+        document.getElementById('t-loadout').value = loadout;
         document.getElementById('t-ph').value = ph;
         document.getElementById('t-reload').value = reload;
         document.getElementById('t-summon').value = summon;
@@ -1805,6 +1891,9 @@
         document.getElementById('t-medic').value = medic;
         document.getElementById('t-ante').value = ante;
         document.getElementById('t-reach').value = reach;
+        document.getElementById('t-magnetism').value = magnetism;
+        document.getElementById('t-sharp').value = sharp;
+        document.getElementById('t-bodytox').value = bodytox;
         updateTP();
     }
 
@@ -1829,55 +1918,55 @@
         if (type === 'double Et claw') {
             buildInput.value = '3claw 4ugl_';
             modeSelect.value = 'yy';
-            setTalents('Et', 'Et', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-');
+            setTalents('L', 'Et', 'Et', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-');
         } else if (type === 'dup sawblade') {
             buildInput.value = 'sawblade 6ugl_';
             modeSelect.value = 'yy';
-            setTalents('M', 'Et', '-', '-', '-', '-', 'S', '-', '-', '-', '-', '-', '-');
+            setTalents('L', 'M', 'Et', '-', '-', '-', '-', 'S', '-', '-', '-', '-', '-', '-', '-', '-', '-');
         } else if (type === 'chip yy') {
             buildInput.value = '2chip bur_ 6ugl_';
             modeSelect.value = 'yy';
-            setTalents('-', 'Et', '-', '-', '-', '-', 'S', '-', 'R', 'M', '-', '-', '-');
+            setTalents('L', '-', 'Et', '-', '-', '-', '-', 'S', '-', 'R', 'M', '-', '-', '-', '-', '-', '-');
         } else if (type === 'dust lentil 1') {
             buildInput.value = '2ugl 4dust bur 2ulentil';
             modeSelect.value = 'lentil';
-            setTalents('-', 'Et', '-', '-', '-', '-', 'S', '-', 'R', 'M', '-', '-', '-');
+            setTalents('L', '-', 'Et', '-', '-', '-', '-', 'S', '-', 'R', 'M', '-', '-', '-', '-', '-', '-');
             lentildisInput.value = 0;
         } else if (type === 'dust lentil 2') {
             buildInput.value = '2ugl 4dust bur 2ulentil';
             modeSelect.value = 'lentil';
-            setTalents('-', 'Et', '-', '-', '-', '-', 'S', '-', 'R', 'M', '-', '-', '-');
+            setTalents('L', '-', 'Et', '-', '-', '-', '-', 'S', '-', 'R', 'M', '-', '-', '-', '-', '-', '-');
             lentildisInput.value = 112;
         } else if (type === 'triangle wheel') {
             buildInput.value = 'faster 9triangle';
             modeSelect.value = 'wheel';
-            setTalents('Et', 'U', '-', '-', '-', '-', '-', 'L', 'R', 'M', '-', '-', 'S');
+            setTalents('L', 'Et', 'U', '-', '-', '-', '-', '-', 'L', 'R', 'M', '-', '-', 'S', '-', '-', '-');
             xInput.value = 7290;
             rotspeedInput.value = 1;
             document.getElementById('angle').value = '138°';
         } else if (type === '2.5s wheel') {
             buildInput.value = 'faster sawblade sawblade bean_1 bone corn leaf rock';
             modeSelect.value = 'wheel';
-            setTalents('Et', 'U', '-', '-', '-', '-', '-', 'L', 'R', 'M', '-', '-', 'S');
+            setTalents('L', 'Et', 'U', '-', '-', '-', '-', '-', 'L', 'R', 'M', '-', '-', 'S', '-', '-', '-');
             xInput.value = 7290;
             rotspeedInput.value = 1;
             document.getElementById('angle').value = '138°';
         } else if (type === 'poison') {
             buildInput.value = 'grapes 5privet ugl 2ulentil';
             modeSelect.value = 'lentil';
-            setTalents('-', 'Et', '-', '-', '9', 'S', '-', '-', 'R', 'M', '-', '-', '-');
+            setTalents('L', '-', 'Et', '-', '-', 'R(9)', 'S', '-', '-', 'R', 'M', '-', '-', '-', '-', '-', '-');
             xInput.value = 109350;
             yInput.value = 583.2;
             lentildisInput.value = 0;
         } else if (type === 'claw gambler') {
             buildInput.value = '3claw 3ugl_';
             modeSelect.value = 'yy';
-            setTalents('Et', 'Et', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-');
+            setTalents('L', 'Et', 'Et', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-', '-');
             selectMobByName('s', 'gambler');
         } else if (type === 'lightning leech') {
             buildInput.value = 'lightning_9 7ugl_';
             modeSelect.value = 'lentil';
-            setTalents('-', 'Et', '-', '-', '-', '-', 'S', '-', 'R', 'M', '-', '-', '-');
+            setTalents('L', '-', 'Et', '-', '-', '-', '-', 'S', '-', 'R', 'M', '-', '-', '-', '-', '-', '-');
             selectMobByName('s', 'leech');
         }
 

@@ -11,8 +11,8 @@ const summoner_buff = {"-": 1, "C": 1.15, "Un": 1.15**2, "R": 1.15**3, "E": 1.15
 const summoner_tp = {"-": 0, "C": 2, "Un": 7, "R": 15, "E": 26, "L": 40, "M": 57, "U": 77, "S": 100, "Et": 126};
 const luck_buff = {"-": 0, "C": 0.1, "Un": 0.25, "R": 0.45, "E": 0.7, "L": 1, "M": 1.35, "U": 1.75, "S": 2.2, "Et": 2.7};
 const luck_tp = {"-": 0, "C": 2, "Un": 5, "R": 9, "E": 14, "L": 20, "M": 27, "U": 35, "S": 44, "Et": 54};
-const poison_buff = {"-": 1, "1": 1.0625, "2": 1.125, "3": 1.1875, "4": 1.25, "5": 1.3125, "6": 1.375, "7": 1.4375, "8": 1.5, "9": 1.5625};
-const poison_tp = {"-": 0, "1": 1, "2": 3, "3": 6, "4": 9, "5": 12, "6": 15, "7": 18, "8": 21, "9": 24};
+const poison_buff = {"-": 1, "C": 1.0625, "Un": 1.125, "R(3)": 1.1875, "R(4)": 1.25, "R(5)": 1.3125, "R(6)": 1.375, "R(7)": 1.4375, "R(8)": 1.5, "R(9)": 1.5625};
+const poison_tp = {"-": 0, "C": 1, "Un": 3, "R(3)": 6, "R(4)": 9, "R(5)": 12, "R(6)": 15, "R(7)": 18, "R(8)": 21, "R(9)": 24};
 const cpoison_buff = {"-": 1, "S": 1.2};
 const cpoison_tp = {"-": 0, "S": 15};
 const dup_buff = {"-": 0, "L": 1, "U": 2, "S": 3, "Et": 3};
@@ -24,6 +24,15 @@ const sc_tp = {"-": 0, "L": 10, "M": 30};
 const medic_tp = {"-": 0, "C": 2, "Un": 7, "R": 15, "E": 26, "L": 40, "M": 57, "U": 77, "S": 100, "Et": 126};
 const ante_tp = {"-": 0, "R": 1, "E": 4, "L": 9};
 const reach_tp = {"-": 0, "R": 3, "M": 9, "S": 18};
+const loadout_tp = {"-": 0, "C": 3, "Un": 9, "R": 18, "E": 30, "L": 45};
+const magnetism_tp = {"-": 0, "M": 15};
+const sharp_tp = {"-": 0, "C": 2, "Un": 5, "R": 9, "E": 14, "L": 20, "M": 27, "U": 35, "S": 44};
+const bodytox_tp = {"-": 0, "U": 10};
+
+const LOADOUT_TALENT_LEVELS = ["-", "C", "Un", "R", "E", "L"];
+const HEALTH_TALENT_LEVELS = ["-", "C", "Un", "R", "E", "L", "M", "U", "S", "Et"];
+const POISON_TALENT_LEVELS = ["-", "C", "Un", "R(3)", "R(4)", "R(5)", "R(6)", "R(7)", "R(8)", "R(9)"];
+const SHARP_TALENT_LEVELS = ["-", "C", "Un", "R", "E", "L", "M", "U", "S"];
 
 // ============================================================
 // v3.0.0 伤害属性 / 抗伤属性
@@ -1256,25 +1265,62 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
     }
 
     let talent_arr = talent.trim().split(/\s+/);
-    tp = 45;
+    tp = 0;
     try {
-        petalhealth = ph_buff[talent_arr[0]]; tp += ph_tp[talent_arr[0]];
-        reload = reload_buff[talent_arr[1]]; tp += reload_tp[talent_arr[1]];
-        summoner = summoner_buff[talent_arr[2]]; tp += summoner_tp[talent_arr[2]];
-        luck = luck_buff[talent_arr[3]]; tp += luck_tp[talent_arr[3]];
-        poison = poison_buff[talent_arr[4]] * cpoison_buff[talent_arr[5]]; tp += poison_tp[talent_arr[4]]; tp += cpoison_tp[talent_arr[5]];
-        dup = dup_buff[talent_arr[6]]; tp += dup_tp[talent_arr[6]];
-        rot = 2.5;
-        if (talent_arr.length >= 8) { rot += rot_buff[talent_arr[7]]; tp += rot_tp[talent_arr[7]]; }
-        if (talent_arr.length >= 9) tp += health_tp[talent_arr[8]] || 0;
-        // secondchance 仅在 health >= R 时可用
-        if (talent_arr.length >= 10) {
-            const scUnlocked = ["R", "E", "L", "M", "U", "S", "Et"].includes(talent_arr[8]);
-            if (scUnlocked) tp += sc_tp[talent_arr[9]] || 0;
-        }
-        if (talent_arr.length >= 11) tp += medic_tp[talent_arr[10]] || 0;
-        if (talent_arr.length >= 12) tp += ante_tp[talent_arr[11]] || 0;
-        if (talent_arr.length >= 13) tp += reach_tp[talent_arr[12]] || 0;
+        const loadoutVal = talent_arr[0] || "-";
+        const phVal = talent_arr[1] || "-";
+        const reloadVal = talent_arr[2] || "-";
+        const summonVal = talent_arr[3] || "-";
+        const luckVal = talent_arr[4] || "-";
+        const poisonVal = talent_arr[5] || "-";
+        const cpoisonVal0 = talent_arr[6] || "-";
+        const dupVal0 = talent_arr[7] || "-";
+        const rotVal = talent_arr[8] || "-";
+        const healthVal = talent_arr[9] || "-";
+        const scVal0 = talent_arr[10] || "-";
+        const medicVal = talent_arr[11] || "-";
+        const anteVal0 = talent_arr[12] || "-";
+        const reachVal0 = talent_arr[13] || "-";
+        const magnetismVal = talent_arr[14] || "-";
+        const sharpVal = talent_arr[15] || "-";
+        const bodytoxVal0 = talent_arr[16] || "-";
+
+        // 前提关系：不满足时按 - 处理
+        const loadoutRank = LOADOUT_TALENT_LEVELS.indexOf(loadoutVal);
+        const poisonRank = POISON_TALENT_LEVELS.indexOf(poisonVal);
+        const sharpRank = SHARP_TALENT_LEVELS.indexOf(sharpVal);
+        const cpoisonVal = poisonRank >= POISON_TALENT_LEVELS.indexOf("Un") ? cpoisonVal0 : "-";
+        const dupVal = loadoutRank >= LOADOUT_TALENT_LEVELS.indexOf("E") ? dupVal0 : "-";
+        const anteVal = loadoutRank >= LOADOUT_TALENT_LEVELS.indexOf("C") ? anteVal0 : "-";
+        const reachVal = loadoutRank >= LOADOUT_TALENT_LEVELS.indexOf("Un") ? reachVal0 : "-";
+        const scVal = HEALTH_TALENT_LEVELS.indexOf(healthVal) >= HEALTH_TALENT_LEVELS.indexOf("R") ? scVal0 : "-";
+        const bodytoxVal = sharpRank >= SHARP_TALENT_LEVELS.indexOf("M") ? bodytoxVal0 : "-";
+
+        petalhealth = ph_buff[phVal];
+        reload = reload_buff[reloadVal];
+        summoner = summoner_buff[summonVal];
+        luck = luck_buff[luckVal];
+        poison = poison_buff[poisonVal] * cpoison_buff[cpoisonVal];
+        dup = dup_buff[dupVal];
+        rot = 2.5 + rot_buff[rotVal];
+
+        tp += loadout_tp[loadoutVal] || 0;
+        tp += ph_tp[phVal] || 0;
+        tp += reload_tp[reloadVal] || 0;
+        tp += summoner_tp[summonVal] || 0;
+        tp += luck_tp[luckVal] || 0;
+        tp += poison_tp[poisonVal] || 0;
+        tp += cpoison_tp[cpoisonVal] || 0;
+        tp += dup_tp[dupVal] || 0;
+        tp += rot_tp[rotVal] || 0;
+        tp += health_tp[healthVal] || 0;
+        tp += sc_tp[scVal] || 0;
+        tp += medic_tp[medicVal] || 0;
+        tp += ante_tp[anteVal] || 0;
+        tp += reach_tp[reachVal] || 0;
+        tp += magnetism_tp[magnetismVal] || 0;
+        tp += sharp_tp[sharpVal] || 0;
+        tp += bodytox_tp[bodytoxVal] || 0;
     } catch (e) {
         return { error: "输入有误（talent长度或内容错误）！" };
     }
@@ -1285,7 +1331,7 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
         dup = 2;
         const firstPetal = build_arr[0];
         if (firstPetal) {
-            const allowHighRarity = talent_arr[6] === "Et";
+            const allowHighRarity = talent_arr[7] === "Et";
             if (allowHighRarity || !isHighRarityPetalToken(firstPetal)) {
                 if (isDupCopyBlockedPetal(firstPetal)) {
                     // fragment / coral / clover / salt 等首槽位不可被复制
