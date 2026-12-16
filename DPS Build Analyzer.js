@@ -229,8 +229,8 @@ function petalTypesOf(token) {
     return ["Normal", "Normal"];
 }
 
-// Duplicator：按全局 dup 增加子瓣数的花瓣（其余花瓣按“多一个副本”处理）
-function isMultiSubpetalPetal(token) {
+// 花瓣 token → 可能的 base 名集合（去掉稀有度前缀、尾部 _ / _数字、_blood 等）
+function petalBaseCandidates(token) {
     const p = normTypeKey(token);
     const raws = new Set([p]);
     for (const x of [...raws]) {
@@ -246,7 +246,21 @@ function isMultiSubpetalPetal(token) {
         if (x.startsWith("et")) names.add(x.slice(2));
         if (x.length > 1 && "musq".includes(x[0])) names.add(x.slice(1));
     }
-    return ["dandelion", "dust", "agg", "light", "orange", "pollen", "sand", "stinger"].some(n => names.has(n));
+    return names;
+}
+
+// Duplicator：按全局 dup 增加子瓣数的花瓣
+const DUP_MULTI_BASES = ["dandelion", "dust", "agg", "light", "orange", "pollen", "sand", "stinger"];
+function isMultiSubpetalPetal(token) {
+    const names = petalBaseCandidates(token);
+    return DUP_MULTI_BASES.some(n => names.has(n));
+}
+
+// 不能被 Sdup / 高等级 dup 在首槽位复制的花瓣：fragment、coral、不可叠加的 clover / salt
+const DUP_COPY_BLOCKED_BASES = ["fragment", "coral", "clover", "salt"];
+function isDupCopyBlockedPetal(token) {
+    const names = petalBaseCandidates(token);
+    return DUP_COPY_BLOCKED_BASES.some(n => names.has(n));
 }
 
 // Sdup 的限定：q / et 花瓣不受影响（Etdup 取消该限制）
@@ -1234,7 +1248,9 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
         if (firstPetal) {
             const allowHighRarity = talent_arr[6] === "Et";
             if (allowHighRarity || !isHighRarityPetalToken(firstPetal)) {
-                if (isMultiSubpetalPetal(firstPetal)) {
+                if (isDupCopyBlockedPetal(firstPetal)) {
+                    // fragment / coral / clover / salt 等首槽位不可被复制
+                } else if (isMultiSubpetalPetal(firstPetal)) {
                     firstSlotExtra = 1;
                 } else {
                     build_arr.unshift(firstPetal);
