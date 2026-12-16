@@ -790,6 +790,7 @@
                 <label>花瓣（空格分隔，可加数量前缀）</label>
                 <input type="text" id="build" value="">
                 <div id="wheel-hint" class="form-hint" role="status"></div>
+                <div id="slot-hint" class="form-hint" role="status"></div>
             </div>
 
             <div class="form-group">
@@ -1518,6 +1519,37 @@
         updateWheelHint();
     }
 
+    // --- 构筑花瓣总数超过 Loadout 槽位的提示 ---
+    const LOADOUT_SLOT_COUNT = {"-": 5, "C": 6, "Un": 7, "R": 8, "E": 9, "L": 10};
+
+    function countBuildPetals(buildValue) {
+        const tokens = buildValue.trim().split(/\s+/).filter(Boolean);
+        let total = 0;
+        for (const token of tokens) {
+            // 只把 token 开头的数字当作数量（lightning_9、bean_1 等后缀数字不算）
+            const m = token.match(/^(\d+)/);
+            total += m ? parseInt(m[1], 10) : 1;
+        }
+        return total;
+    }
+
+    function updateSlotHint() {
+        const hintEl = document.getElementById('slot-hint');
+        if (!hintEl) return;
+
+        const buildEl = document.getElementById('build');
+        const loadoutEl = document.getElementById('t-loadout');
+        const loadout = loadoutEl ? loadoutEl.value : 'L';
+        const slotCount = LOADOUT_SLOT_COUNT[loadout] || 10;
+        const petalCount = countBuildPetals(buildEl ? buildEl.value : '');
+        const show = petalCount > slotCount;
+
+        hintEl.textContent = show
+            ? `当前构筑共有 ${petalCount} 个花瓣，超过 Loadout 的 ${slotCount} 个槽位`
+            : '';
+        hintEl.classList.toggle('visible', show);
+    }
+
     // --- wheel 模式下 sawblade + 至少两个 lentil 的提示 ---
     // sawblade 支持 m/u/s/q/t 档（s 前缀可省略，即 sawblade = ssawblade），允许数量前缀与 "_" 结尾
     const HINT_SAWBLADE_RE = /^\d*(?:m|s|u|q|t)?sawblade_?$/;
@@ -1542,6 +1574,7 @@
             ? '计算sawblade wheel的精确dps推荐使用lentil模式，并将lentil距离设为168'
             : '';
         hintEl.classList.toggle('visible', show);
+        updateSlotHint();
     }
 
     function stepAngle(dir) {
@@ -1581,7 +1614,7 @@
         document.getElementById('mob-dmg').addEventListener('change', setMobCustom);
         document.getElementById('mob-body').addEventListener('change', setMobCustom);
 
-        // 构筑输入变化时刷新 wheel 提示
+        // 构筑输入变化时刷新提示
         document.getElementById('build').addEventListener('input', updateWheelHint);
 
         xInput.addEventListener('keydown', function(e) {
@@ -1739,6 +1772,7 @@
 
         const lvl = calcLevel(totalTp);
         document.getElementById('tp-display').value = `${totalTp}TP/lv${lvl}`;
+        updateSlotHint();
     }
 
     // --- 初始化与计算逻辑 ---
