@@ -176,6 +176,8 @@ const MOB_TYPES = {
     mummy_beetle: ["Armored", "Pierce"],
     beetle_pharaoh: ["Armored", "Pierce"],
     pharaoh_beetle: ["Armored", "Pierce"],
+    beetle_nazar: ["Armored", "Pierce"],
+    nazar_beetle: ["Armored", "Pierce"],
     crab: ["Armored", "Blunt"],
     crab_mecha: ["Armored", "Blunt"],
     mecha_crab: ["Armored", "Blunt"],
@@ -217,6 +219,7 @@ const MOB_TYPES = {
     moth: ["Soft", "Soft"],
     sponge: ["Soft", "Soft"],
     worm: ["Soft", "Normal"],
+    worm_guts: ["Soft", "Normal"],
 
     // 初始种未收录时按 Normal 处理（golden_leafbug 遵从 leafbug）
     golden_leafbug: ["Armored", "Normal"]

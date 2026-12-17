@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DPS Build Analyzer v3.7.6</title>
+    <title>DPS Build Analyzer v3.7.7</title>
     <!-- 使用本地准备好的 favicon.png -->
     <link rel="icon" type="image/png" href="favicon.png">
 
@@ -658,6 +658,13 @@
     <div class="modal-content">
         <span class="close-btn" onclick="toggleModal()">&times;</span>
         <h2>更新日志</h2>
+        <h3>v3.7.7 (2026.12.17)</h3>
+        <ul>
+            <li>调整生物菜单排序与变种归类，基础种类优先</li>
+            <li>Target Dummy 改为第二层直接选择，修改其字段不跳回自定义</li>
+            <li>调整 Nazar Beetle 与 Worm Guts 的生物属性</li>
+            <li>提示信息改为输入框失去焦点后显示</li>
+        </ul>
         <h3>v3.7.6 (2026.12.17)</h3>
         <ul>
             <li>修复显示提示时“是否为花类”下移</li>
@@ -830,7 +837,7 @@
 
 <div class="container">
     <div class="header">
-        <h1>DPS Build Analyzer v3.7.6</h1>
+        <h1>DPS Build Analyzer v3.7.7</h1>
         <p>花瓣 / 天赋 / 生物体伤 / 生物护甲 → 各花瓣 DPS 与总 DPS</p>
     </div>
 
@@ -1196,7 +1203,7 @@
         </details>
 
         <div class="author-info">
-            <p>版本：v3.7.6 | 更新于 2026.12.17</p>
+            <p>版本：v3.7.7 | 更新于 2026.12.17</p>
             <p>原作者：Hu0_gu0_4u31（florr：Huo_guo_tu31）</p>
         </div>
     </div>
@@ -1303,7 +1310,14 @@
         spider_mecha: "mecha_spider",
         wasp_mecha: "mecha_wasp",
         flower_mecha: "mecha_flower",
-        worker_termite: "worket_termite"    // MOB_GROUPS 里的历史拼写
+        worker_termite: "worket_termite",    // MOB_GROUPS 里的历史拼写
+        beetle_nazar: "nazar_beetle",
+        ladybug_dark: "dark_ladybug",
+        ladybug_shiny: "shiny_ladybug",
+        centipede_desert: "desert_centipede",
+        centipede_evil: "evil_centipede",
+        centipede_hel: "hel_centipede",
+        leafbug_golden: "golden_leafbug"
     };
 
     // 生物名归一化：小写，空格 / 连字符 → 下划线，并去掉首位多余下划线
@@ -1335,12 +1349,24 @@
     // ===== 生物三级悬浮菜单：稀有度 → 抗伤属性 → 生物名 =====
     const MOB_RARITY_LABELS = { m: "Mythic", u: "Ultra", s: "Super", q: "Unique" };
     const MOB_BODY_ORDER = ["Normal", "Armored", "Tough", "Soft"];
-    // 定语在后：排序按基础名（Hel Spider 按 Spider 排），显示仍为定语在前
-    const MOB_SUFFIX_SORT = {
-        hel_spider: "Spider", hel_wasp: "Wasp", hel_beetle: "Beetle", hel_centipede: "Centipede",
-        mummy_beetle: "Beetle", pharaoh_beetle: "Beetle",
-        mecha_crab: "Crab", mecha_spider: "Spider", mecha_wasp: "Wasp",
-        scarab_golden: "Scarab"
+    // 变种 → 基础种类（用于排序时把基础种类放在同族最前）
+    const MOB_VARIANT_BASE = {
+        golden_leafbug: "leafbug",
+        desert_centipede: "centipede",
+        evil_centipede: "centipede",
+        hel_centipede: "centipede",
+        dark_ladybug: "ladybug",
+        shiny_ladybug: "ladybug",
+        hel_beetle: "beetle",
+        mummy_beetle: "beetle",
+        pharaoh_beetle: "beetle",
+        nazar_beetle: "beetle",
+        hel_spider: "spider",
+        mecha_spider: "spider",
+        hel_wasp: "wasp",
+        mecha_wasp: "wasp",
+        mecha_crab: "crab",
+        scarab_golden: "scarab"
     };
     const MOB_DISPLAY_OVERRIDES = { worket_termite: "Worker Termite", scarab_golden: "Golden Scarab" };
     const MOB_TYPE_OVERRIDES = { worket_termite: "worker_termite" };
@@ -1360,10 +1386,12 @@
         });
         const add = (tier, base, group) => {
             const info = getMobTypeInfo(MOB_TYPE_OVERRIDES[base] || base);
+            const variantBase = MOB_VARIANT_BASE[base];
             tree[tier].push({
                 base,
                 name: mobDisplayName(base),
-                sortKey: MOB_SUFFIX_SORT[base] || mobDisplayName(base),
+                sortKey: mobDisplayName(variantBase || base),
+                isVariant: !!variantBase,
                 x: group.x, y: group.y, z: group.z,
                 atk: info.atk, body: info.body
             });
@@ -1400,6 +1428,12 @@
         if (display) display.textContent = "自定义";
         const picker = document.getElementById("mob-picker");
         if (picker) picker.classList.remove("open");
+    }
+
+    // 手动修改生物字段：Target Dummy 保持选中，不跳回“自定义”
+    function handleMobFieldEdit() {
+        if (selectedMobBase === "target_dummy") return;
+        setMobCustom();
     }
 
     function selectMob(tier, entry) {
@@ -1457,9 +1491,13 @@
             bodyList.className = "mob-menu-list mob-submenu";
 
             MOB_BODY_ORDER.forEach(body => {
-                const entries = MOB_TREE[tier].filter(e => e.body === body);
+                const entries = MOB_TREE[tier].filter(e => e.body === body && e.base !== "target_dummy");
                 if (!entries.length) return;
-                entries.sort((a, b) => a.sortKey.localeCompare(b.sortKey) || a.name.localeCompare(b.name));
+                entries.sort((a, b) =>
+                    a.sortKey.localeCompare(b.sortKey) ||
+                    (a.isVariant === b.isVariant ? 0 : (a.isVariant ? 1 : -1)) ||
+                    a.name.localeCompare(b.name)
+                );
 
                 const bodyLi = document.createElement("li");
                 const bodyOpt = document.createElement("div");
@@ -1490,6 +1528,21 @@
                 bodyList.appendChild(bodyLi);
             });
 
+            // Target Dummy 直接放在第二层（与 Normal / Armored / Tough / Soft 同级）
+            const targetEntry = MOB_TREE[tier].find(e => e.base === "target_dummy");
+            if (targetEntry) {
+                const targetLi = document.createElement("li");
+                const targetOpt = document.createElement("div");
+                targetOpt.className = "mob-option";
+                targetOpt.textContent = targetEntry.name;
+                targetOpt.addEventListener("click", e => {
+                    e.stopPropagation();
+                    selectMob(tier, targetEntry);
+                });
+                targetLi.appendChild(targetOpt);
+                bodyList.appendChild(targetLi);
+            }
+
             rarityLi.appendChild(bodyList);
             root.appendChild(rarityLi);
         });
@@ -1518,7 +1571,7 @@
             }
             xInput.value = prevTier !== null ? prevTier : HP_TIERS_X[0];
         }
-        setMobCustom();
+        handleMobFieldEdit();
     }
 
     function stepY(dir) {
@@ -1535,7 +1588,7 @@
             }
             yInput.value = prevTier !== null ? prevTier : -2147483648;
         }
-        setMobCustom();
+        handleMobFieldEdit();
     }
 
     function handleModeChange() {
@@ -1591,6 +1644,7 @@
     function updateSlotHint() {
         const hintEl = document.getElementById('slot-hint');
         if (!hintEl) return;
+        if (!buildHintsArmed) { clearHint(hintEl.id); return; }
 
         const buildEl = document.getElementById('build');
         const loadoutEl = document.getElementById('t-loadout');
@@ -1622,10 +1676,26 @@
     };
     // lentil 每档的吸附贡献（t 按每档 +8 推算）
     const LENTIL_ABSORB = {m: 48, u: 56, s: 64, q: 72, t: 80};
+    // 提示只在构筑输入完成并失焦后显示；初始不显示
+    let buildHintsArmed = false;
+    let lentilDistanceEditing = false;
+
+    function clearHint(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = '';
+        el.innerHTML = '';
+        el.classList.remove('visible');
+    }
+
+    function clearAllHints() {
+        ['wheel-hint', 'slot-hint', 'lentil-hint', 'gl-hint', 'nonstack-hint'].forEach(clearHint);
+    }
 
     function updateWheelHint() {
         const hintEl = document.getElementById('wheel-hint');
         if (!hintEl) return;
+        if (!buildHintsArmed) { clearAllHints(); return; }
 
         const tokens = document.getElementById('build').value
             .trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -1674,6 +1744,7 @@
     function updateLentilHint() {
         const hintEl = document.getElementById('lentil-hint');
         if (!hintEl) return;
+        if (!buildHintsArmed || lentilDistanceEditing) { clearHint(hintEl.id); return; }
 
         if (document.getElementById('mode').value !== 'lentil') {
             hintEl.innerHTML = '';
@@ -1696,6 +1767,7 @@
     function updateGlHint() {
         const hintEl = document.getElementById('gl-hint');
         if (!hintEl) return;
+        if (!buildHintsArmed) { clearHint(hintEl.id); return; }
 
         const tokens = document.getElementById('build').value
             .trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -1729,6 +1801,7 @@
     function updateNonStackHint() {
         const hintEl = document.getElementById('nonstack-hint');
         if (!hintEl) return;
+        if (!buildHintsArmed) { clearHint(hintEl.id); return; }
 
         const buildEl = document.getElementById('build');
         const tokens = buildEl ? buildEl.value.trim().toLowerCase().split(/\s+/).filter(Boolean) : [];
@@ -1786,20 +1859,36 @@
         const lentildisInput = document.getElementById('lentildis');
         const isFlowerInput = document.getElementById('is_flower');
 
-        // 手动修改体伤 / 护甲 / 属性后，生物选择回到“自定义”
+        // 手动修改体伤 / 护甲 / 属性后，生物选择回到“自定义”（Target Dummy 除外）
         xInput.addEventListener('input', function() {
-            setMobCustom();
+            handleMobFieldEdit();
         });
 
         yInput.addEventListener('input', function() {
-            setMobCustom();
+            handleMobFieldEdit();
         });
 
-        document.getElementById('mob-dmg').addEventListener('change', setMobCustom);
-        document.getElementById('mob-body').addEventListener('change', setMobCustom);
+        document.getElementById('mob-dmg').addEventListener('change', function() {
+            handleMobFieldEdit();
+        });
+        document.getElementById('mob-body').addEventListener('change', function() {
+            handleMobFieldEdit();
+        });
 
-        // 构筑输入变化时刷新提示
-        document.getElementById('build').addEventListener('input', updateWheelHint);
+        // 构筑输入：聚焦 / 输入期间隐藏提示，失焦后才刷新显示
+        const buildInput = document.getElementById('build');
+        buildInput.addEventListener('focus', function() {
+            buildHintsArmed = false;
+            clearAllHints();
+        });
+        buildInput.addEventListener('input', function() {
+            buildHintsArmed = false;
+            clearAllHints();
+        });
+        buildInput.addEventListener('blur', function() {
+            buildHintsArmed = true;
+            updateWheelHint();
+        });
 
         xInput.addEventListener('keydown', function(e) {
             if (e.key === 'ArrowUp') { e.preventDefault(); stepX(1); }
@@ -1826,7 +1915,14 @@
         });
         yInput.addEventListener('wheel', function(e) { e.preventDefault(); }, { passive: false });
 
-        lentildisInput.addEventListener('input', updateLentilHint);
+        lentildisInput.addEventListener('focus', function() {
+            lentilDistanceEditing = true;
+            clearHint('lentil-hint');
+        });
+        lentildisInput.addEventListener('input', function() {
+            lentilDistanceEditing = true;
+            clearHint('lentil-hint');
+        });
         rotspeedInput.addEventListener('input', updateRotSpeedHint);
 
         lentildisInput.addEventListener('blur', function() {
@@ -1834,6 +1930,8 @@
             if (isNaN(val) || val < 0) lentildisInput.value = 0;
             else if (val > 2147483647) lentildisInput.value = 2147483647;
             else lentildisInput.value = val;
+            lentilDistanceEditing = false;
+            updateLentilHint();
         });
 
         rotspeedInput.addEventListener('blur', function() {
@@ -2138,6 +2236,9 @@
         const rotspeedInput = document.getElementById('rotspeed');
         const isFlowerInput = document.getElementById('is_flower');
 
+        buildHintsArmed = false;
+        lentilDistanceEditing = false;
+        clearAllHints();
         setMobCustom();
         document.getElementById('mob-dmg').value = 'Normal';
         document.getElementById('mob-body').value = 'Normal';
@@ -2202,6 +2303,7 @@
             selectMobByName('s', 'leech');
         }
 
+        buildHintsArmed = true;
         handleModeChange();
         if (type === 'triangle wheel' || type === '2.5s wheel') {
             document.getElementById('angle').value = '138°';
