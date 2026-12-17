@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DPS Build Analyzer v3.7.3</title>
+    <title>DPS Build Analyzer v3.7.5</title>
     <!-- 使用本地准备好的 favicon.png -->
     <link rel="icon" type="image/png" href="favicon.png">
 
@@ -659,6 +659,16 @@
     <div class="modal-content">
         <span class="close-btn" onclick="toggleModal()">&times;</span>
         <h2>更新日志</h2>
+        <h3>v3.7.5 (2026.12.17)</h3>
+        <ul>
+            <li>新增不可叠加花瓣重复时的提示</li>
+        </ul>
+        <h3>v3.7.4 (2026.12.17)</h3>
+        <ul>
+            <li>调整 DPS 显示精度，总计改为先按原始值求和再格式化</li>
+            <li>新增攻击 / 耐久属性与多子瓣数量标注</li>
+            <li>新增转速倍率提示；wheel 模式改为周期表达式行</li>
+        </ul>
         <h3>v3.7.3 (2026.12.17)</h3>
         <ul>
             <li>新增 lentil 吸附范围与数量提示</li>
@@ -814,7 +824,7 @@
 
 <div class="container">
     <div class="header">
-        <h1>DPS Build Analyzer v3.7.3</h1>
+        <h1>DPS Build Analyzer v3.7.5</h1>
         <p>花瓣 / 天赋 / 生物体伤 / 生物护甲 → 各花瓣 DPS 与总 DPS</p>
     </div>
 
@@ -827,6 +837,7 @@
                 <div id="slot-hint" class="form-hint" role="status"></div>
                 <div id="lentil-hint" class="form-hint" role="status"></div>
                 <div id="gl-hint" class="form-hint" role="status"></div>
+                <div id="nonstack-hint" class="form-hint" role="status"></div>
             </div>
 
             <div class="form-group">
@@ -1179,7 +1190,7 @@
         </details>
 
         <div class="author-info">
-            <p>版本：v3.7.3 | 更新于 2026.12.17</p>
+            <p>版本：v3.7.5 | 更新于 2026.12.17</p>
             <p>原作者：Hu0_gu0_4u31（florr：Huo_guo_tu31）</p>
         </div>
     </div>
@@ -1593,6 +1604,7 @@
     const HINT_SAWBLADE_RE = /^\d*(?:m|s|u|q|t)?sawblade_?$/;
     const HINT_LENTIL_RE = /^(\d*)(m|u|s|q|t)?lentil_?$/;
     const HINT_GL_RE = /^(?:\d+)?gl_?$/;
+    const HINT_NONSTACK_RE = /^(\d*)([musqt])?(clover|salt)_?$/;
     // lentil 每档的吸附贡献（t 按每档 +8 推算）
     const LENTIL_ABSORB = {m: 48, u: 56, s: 64, q: 72, t: 80};
 
@@ -1618,6 +1630,7 @@
         updateSlotHint();
         updateLentilHint();
         updateGlHint();
+        updateNonStackHint();
     }
 
     function updateRotSpeedHint() {
@@ -1677,6 +1690,60 @@
             ? '用ugl而非gl表示ultra golden leaf；如果你用的是super golden leaf，请用sgl让这条提醒消失 xd'
             : '';
         hintEl.classList.toggle('visible', hasGl);
+    }
+
+    function parseNonStackToken(token) {
+        const m = token.match(HINT_NONSTACK_RE);
+        if (!m) return null;
+        return {
+            count: m[1] ? parseInt(m[1], 10) : 1,
+            rarity: m[2] || 's',
+            base: m[3]
+        };
+    }
+
+    function firstEffectiveBuildToken(tokens) {
+        for (const token of tokens) {
+            const m = token.match(/^(\d*)(.*)$/);
+            const count = m[1] ? parseInt(m[1], 10) : 1;
+            if (count > 0 && m[2]) return token;
+        }
+        return '';
+    }
+
+    function updateNonStackHint() {
+        const hintEl = document.getElementById('nonstack-hint');
+        if (!hintEl) return;
+
+        const buildEl = document.getElementById('build');
+        const tokens = buildEl ? buildEl.value.trim().toLowerCase().split(/\s+/).filter(Boolean) : [];
+
+        // 只针对同名不可叠加花瓣（clover / salt）；1 个 clover + 1 个 salt 允许共存
+        const counts = {clover: 0, salt: 0};
+        for (const token of tokens) {
+            const info = parseNonStackToken(token);
+            if (info) counts[info.base] += info.count;
+        }
+        let show = counts.clover > 1 || counts.salt > 1;
+
+        // Sdup / Etdup 的首槽复制会被阻止；但“本来会多出一个同名不可叠加花瓣”也要提示。
+        // Sdup 只作用于 S 及以下；Etdup 对高稀有度也生效。
+        if (!show) {
+            const firstInfo = parseNonStackToken(firstEffectiveBuildToken(tokens));
+            const dupSel = document.getElementById('t-dup');
+            let dupVal = dupSel ? dupSel.value : '-';
+            if (dupSel && dupSel.disabled) dupVal = '-';
+            if (firstInfo && firstInfo.count === 1 && (dupVal === 'S' || dupVal === 'Et')) {
+                if (firstInfo.rarity === 's' || firstInfo.rarity === 'm' || firstInfo.rarity === 'u' || dupVal === 'Et') {
+                    show = true;
+                }
+            }
+        }
+
+        hintEl.textContent = show
+            ? '多个不可叠加花瓣仅会计算一个，并只计算第一个，之后的忽略'
+            : '';
+        hintEl.classList.toggle('visible', show);
     }
 
     function stepAngle(dir) {
@@ -1878,6 +1945,7 @@
         const lvl = calcLevel(totalTp);
         document.getElementById('tp-display').value = `${totalTp}TP/lv${lvl}`;
         updateSlotHint();
+        updateNonStackHint();
     }
 
     // --- 初始化与计算逻辑 ---
