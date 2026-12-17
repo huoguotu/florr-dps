@@ -1270,18 +1270,18 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
         const loadoutVal = talent_arr[0] || "-";
         const phVal = talent_arr[1] || "-";
         const reloadVal = talent_arr[2] || "-";
-        const summonVal = talent_arr[3] || "-";
-        const luckVal = talent_arr[4] || "-";
-        const poisonVal = talent_arr[5] || "-";
-        const cpoisonVal0 = talent_arr[6] || "-";
-        const dupVal0 = talent_arr[7] || "-";
+        const dupVal0 = talent_arr[3] || "-";
+        const summonVal = talent_arr[4] || "-";
+        const luckVal = talent_arr[5] || "-";
+        const poisonVal = talent_arr[6] || "-";
+        const cpoisonVal0 = talent_arr[7] || "-";
         const rotVal = talent_arr[8] || "-";
         const healthVal = talent_arr[9] || "-";
         const scVal0 = talent_arr[10] || "-";
-        const medicVal = talent_arr[11] || "-";
-        const anteVal0 = talent_arr[12] || "-";
-        const reachVal0 = talent_arr[13] || "-";
-        const magnetismVal0 = talent_arr[14] || "-";
+        const anteVal0 = talent_arr[11] || "-";
+        const reachVal0 = talent_arr[12] || "-";
+        const magnetismVal0 = talent_arr[13] || "-";
+        const medicVal = talent_arr[14] || "-";
         const sharpVal = talent_arr[15] || "-";
         const bodytoxVal0 = talent_arr[16] || "-";
 
@@ -1332,7 +1332,7 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
         dup = 2;
         const firstPetal = build_arr[0];
         if (firstPetal) {
-            const allowHighRarity = talent_arr[7] === "Et";
+            const allowHighRarity = talent_arr[3] === "Et";
             if (allowHighRarity || !isHighRarityPetalToken(firstPetal)) {
                 if (isDupCopyBlockedPetal(firstPetal)) {
                     // fragment / coral / clover / salt 等首槽位不可被复制
