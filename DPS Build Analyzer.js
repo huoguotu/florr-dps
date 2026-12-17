@@ -286,6 +286,47 @@ function isHighRarityPetalToken(token) {
     return base.replace(/^[musq]/, "") === "fossil";
 }
 
+// laser 电伤组件（laser / laser_1）没有耐久属性；laser_0 本体有耐久属性
+function petalHasDurabilityDisplay(token) {
+    const p = normTypeKey(token);
+    return !/^(?:[musqt]_?)?laser(?:_1)?$/.test(p);
+}
+
+// 多子瓣花瓣的子瓣数；Fragment 单独按稀有度计算且不受 dup 影响
+const SUBPETAL_FIXED_COUNTS = {dandelion: 3, dust: 3, agg: 4, light: 5, orange: 3, pollen: 3, sand: 4};
+function petalSubpetalCount(token, currentDup) {
+    const candidates = petalBaseCandidates(token);
+    for (const x of [...candidates]) {
+        if (x.startsWith("blood_")) candidates.add(x.slice(6));
+    }
+    const base = ["dandelion", "dust", "agg", "fragment", "light", "orange", "pollen", "sand", "stinger"]
+        .find(b => candidates.has(b));
+    if (!base) return null;
+
+    const p = normTypeKey(token);
+    let rarity = "s";
+    for (const r of ["m", "u", "s", "q", "t"]) {
+        if (p === r + base || p.startsWith(r + base + "_") || p.startsWith(r + "_" + base)) {
+            rarity = r;
+            break;
+        }
+    }
+
+    if (base === "fragment") {
+        if (rarity === "m") return 1;
+        if (rarity === "u") return 2;
+        return 3;
+    }
+    if (base === "stinger") {
+        return (rarity === "m" ? 3 : 5) + (currentDup || 0);
+    }
+    return SUBPETAL_FIXED_COUNTS[base] + (currentDup || 0);
+}
+
+function trimNum(n) {
+    return String(Number(Number(n).toFixed(6)));
+}
+
 // 生物名 → 属性；支持稀有度前缀（m/u/s/q，可与名字直接相连或用 "_" 分隔）与两种定语语序
 function mobTypesOf(name) {
     const n = normTypeKey(name);
@@ -1431,6 +1472,7 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
     let builds = [];
     let build_types = [];
     let build_bodies = [];
+    let build_subpetals = [];
     build_arr = build_arr.filter(p => p);
 
     const baseDup = dup;
@@ -1443,11 +1485,13 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
         dodgeMult = (isFlyTarget && pt[0] !== "Lightning" && pt[0] !== "Poison") ? 0.4 : 1;
         builds.push(petal);
         build_types.push(pt[0]);
-        build_bodies.push(pt[1]);
+        build_bodies.push(petalHasDurabilityDisplay(petal) ? pt[1] : "");
+        const subCount = petalSubpetalCount(petal, dup);
+        build_subpetals.push(subCount === null ? 0 : subCount);
         if (mode === "lentil" || mode === "yy") {
-            dps_vals.push(Math.round(cal(petal)));
+            dps_vals.push(cal(petal));
         } else if (mode === "wheel") {
-            dps_vals.push(Math.round(calw(petal, angle)));
+            dps_vals.push(calw(petal, angle));
         } else {
             dps_vals.push(0);
         }
@@ -1458,22 +1502,23 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
         builds.push("poison");
         build_types.push("Poison");
         build_bodies.push("");
-        dps_vals.push(Math.round(poisond * poMult));
+        build_subpetals.push(0);
+        dps_vals.push(poisond * poMult);
     }
 
     let total = dps_vals.reduce((a, b) => a + b, 0);
-    let wheel_info = [];
+    let period_info = "";
     if (mode === "wheel") {
-        wheel_info.push(`Rotation Speed: ${rot_tmp}*(0.3+0.7*${rotspeed})=${rot.toFixed(3)}`);
-        wheel_info.push(`Period(T): ${(2 * Math.PI / rot).toFixed(3)}s`);
+        period_info = `2π/(${trimNum(rot_tmp)}*(0.3+0.7*${trimNum(rotspeed)}))=${(2 * Math.PI / rot).toFixed(3)}`;
     }
 
     return {
         builds: builds,
         types: build_types,
         bodies: build_bodies,
+        subpetals: build_subpetals,
         dps: dps_vals.map(String),
         total: total.toString(),
-        wheel_info: wheel_info
+        period_info: period_info
     };
 }

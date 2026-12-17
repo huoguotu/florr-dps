@@ -98,6 +98,13 @@
             white-space: nowrap;
         }
 
+        .input-note {
+            margin-top: 4px;
+            font-size: 11px;
+            line-height: 1.4;
+            color: #fff;
+        }
+
         .form-group input[type="text"], .form-group input[type="number"], .form-group select {
             background-color: var(--input-bg);
             border: 1px solid var(--border-color);
@@ -456,6 +463,19 @@
             padding: 5px 16px;
             font-size: 11px;
             color: var(--text-muted);
+        }
+
+        .dps-table .period-row td {
+            text-align: left;
+            white-space: normal;
+            color: var(--text-main);
+            font-size: 12px;
+            padding: 8px 16px;
+        }
+
+        .dps-table .period-label {
+            font-weight: 600;
+            margin-right: 4px;
         }
 
         .extra-info {
@@ -889,6 +909,7 @@
                 <div class="number-input-container" id="rotspeed-container">
                     <input type="number" id="rotspeed" value="1" min="0" max="1" step="0.05">
                 </div>
+                <div id="rotspeed-actual" class="input-note">实际转速倍率：1.000</div>
             </div>
             <div class="form-group">
                 <label>攻击范围角</label>
@@ -1533,6 +1554,7 @@
         }
 
         updateWheelHint();
+        updateRotSpeedHint();
     }
 
     // --- 构筑花瓣总数超过 Loadout 槽位的提示 ---
@@ -1596,6 +1618,16 @@
         updateSlotHint();
         updateLentilHint();
         updateGlHint();
+    }
+
+    function updateRotSpeedHint() {
+        const hintEl = document.getElementById('rotspeed-actual');
+        if (!hintEl) return;
+
+        let val = parseFloat(document.getElementById('rotspeed').value);
+        if (isNaN(val) || val < 0) val = 0;
+        else if (val > 1) val = 1;
+        hintEl.textContent = `实际转速倍率：${(0.3 + 0.7 * val).toFixed(3)}`;
     }
 
     function countLentilAbsorb(buildValue) {
@@ -1713,6 +1745,7 @@
         yInput.addEventListener('wheel', function(e) { e.preventDefault(); }, { passive: false });
 
         lentildisInput.addEventListener('input', updateLentilHint);
+        rotspeedInput.addEventListener('input', updateRotSpeedHint);
 
         lentildisInput.addEventListener('blur', function() {
             let val = parseFloat(lentildisInput.value);
@@ -1940,24 +1973,30 @@
         }, 50);
     });
 
+    function formatDps(v) {
+        const n = Number(v);
+        return isFinite(n) ? n.toFixed(1) : String(v);
+    }
+
     function renderTable(data, container) {
         let html = '';
 
-        if (data.wheel_info && data.wheel_info.length > 0) {
-            html += `<div class="extra-info">`;
-            html += `<div class="wheel-text">${data.wheel_info.join('<br>')}</div>`;
-            html += `</div>`;
-        }
-
         html += `<table class="dps-table">`;
+
+        const columnCount = data.builds.length + 2;
+        if (data.period_info) {
+            html += `<tr class="period-row"><td colspan="${columnCount}"><span class="period-label">【周期】</span>${data.period_info}</td></tr>`;
+        }
 
         html += `<tr>`;
         html += `<th>花瓣</th>`;
         data.builds.forEach((b, i) => {
             const t = (data.types && data.types[i]) || "";
             const bd = (data.bodies && data.bodies[i]) || "";
-            const tip = bd ? `伤害属性：${t} ｜ 抗伤属性：${bd}` : `伤害属性：${t}`;
-            html += `<th title="${tip}">${b}</th>`;
+            const tip = bd ? `攻击属性：${t} ｜ 耐久属性：${bd}` : `攻击属性：${t}`;
+            const sub = Number((data.subpetals && data.subpetals[i]) || 0);
+            const name = sub > 1 ? `${b}(${sub})` : b;
+            html += `<th title="${tip}">${name}</th>`;
         });
         html += `<th class="col-total">总计</th>`;
         html += `</tr>`;
@@ -1965,8 +2004,9 @@
         if (data.types && data.types.length) {
             html += `<tr class="type-row">`;
             html += `<td>属性</td>`;
-            data.types.forEach(t => {
-                html += `<td>${t}</td>`;
+            data.types.forEach((t, i) => {
+                const bd = (data.bodies && data.bodies[i]) || "";
+                html += `<td>${bd ? `${t}/${bd}` : t}</td>`;
             });
             html += `<td class="col-total"></td>`;
             html += `</tr>`;
@@ -1975,9 +2015,9 @@
         html += `<tr>`;
         html += `<td>DPS</td>`;
         data.dps.forEach(d => {
-            html += `<td>${d}</td>`;
+            html += `<td>${formatDps(d)}</td>`;
         });
-        html += `<td class="col-total">${data.total}</td>`;
+        html += `<td class="col-total">${formatDps(data.total)}</td>`;
         html += `</tr>`;
 
         html += `</table>`;
