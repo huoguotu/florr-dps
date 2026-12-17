@@ -1355,7 +1355,7 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
     mobAtkType = DAMAGE_TYPE_NAMES.indexOf(mobDmg) !== -1 ? mobDmg : mobT[1];
     poMult = TYPE_MULT.Poison[mobBodyType];
 
-    // Fly：80% 闪避非 Lightning / Poison 的花瓣伤害（DPS 按 ×0.2 计）
+    // Fly：60% 闪避非 Lightning / Poison 的花瓣伤害（DPS 按 ×0.4 计）
     const mobKey = normTypeKey(mobName);
     const isFlyTarget = /^(?:[musq])?fly$/.test(mobKey);
 
@@ -1440,7 +1440,7 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
         const pt = petalTypesOf(petal);
         dmgMult = TYPE_MULT[pt[0]][mobBodyType];
         takenMult = TYPE_MULT[mobAtkType][pt[1]];
-        dodgeMult = (isFlyTarget && pt[0] !== "Lightning" && pt[0] !== "Poison") ? 0.2 : 1;
+        dodgeMult = (isFlyTarget && pt[0] !== "Lightning" && pt[0] !== "Poison") ? 0.4 : 1;
         builds.push(petal);
         build_types.push(pt[0]);
         build_bodies.push(pt[1]);
