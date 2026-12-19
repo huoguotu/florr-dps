@@ -387,6 +387,16 @@ function d(pd, ph = 1, typ = "", spe = 0.0) {
     return _d(pd, ph, typ, spe) * dodgeMult;
 }
 
+// 生物体伤属性为 Lightning / Poison 时无视花瓣护甲（与 chip 的 90% 闪避判定同一条件）
+function bodyDamageIgnoresArmor() {
+    return mobAtkType === "Poison" || mobAtkType === "Lightning";
+}
+
+// bone 的护甲会逐次减半，等效耐久为 health + 2 * armor；P/L 体伤无视护甲时无额外耐久
+function boneSurvivalHealth(health, armor) {
+    return health + (bodyDamageIgnoresArmor() ? 0 : armor * 2);
+}
+
 function _d(pd, ph = 1, typ = "", spe = 0.0) {
     let res = 0;
     let m = ph;
@@ -396,7 +406,7 @@ function _d(pd, ph = 1, typ = "", spe = 0.0) {
     const factor = pd * dmgMult / ph;
     const big = Math.ceil(ph / step) > 5000;
     if (typ === "bone") {
-        let pa = spe;
+        let pa = bodyDamageIgnoresArmor() ? 0 : spe;
         while (m > 0) {
             res += Math.max(0, pd * m / ph * dmgMult - ea);
             m -= Math.max(0, step - pa);
@@ -437,13 +447,13 @@ function _d(pd, ph = 1, typ = "", spe = 0.0) {
 function h(ph) { return ph * (petalhealth + 0.15 * mdl + 0.3 * udl + 0.45 * dl + 0.6 * qdl); }
 function mh(ph) { return ph * summoner; }
 function fx(x) { return x <= 13 ? 0 : 0.0003664 * (x - 13.06); }
-// Fossil：固定护甲 20995.2，不会随碰撞衰减（与 bone 的护甲不同）
+// Fossil：固定护甲 20995.2，不会随碰撞衰减（与 bone 的护甲不同）；P/L 体伤无视护甲
 // 当每次接触的有效体伤 <= 护甲时花瓣永远打不完，此时 DPS = 单次伤害（扣生物护甲）× 250 次/秒
 // 否则按生命周期总伤害 / 冷却计算（冷却里的一帧十判时间用实际接触次数）
 function fossilDps(pd, ph, armor) {
     const step = ed * takenMult;
     const hitDmg = Math.max(0, pd * dmgMult - ea);
-    const perHit = step - armor;
+    const perHit = step - (bodyDamageIgnoresArmor() ? 0 : armor);
     if (perHit <= 0) return hitDmg * 250 * dodgeMult;
     const hits = Math.ceil(ph / perHit);
     const total = bigDmgSum(ph, perHit, pd * dmgMult / ph, -ea);
@@ -490,7 +500,7 @@ function cal(petal) {
     // Chip：90% 闪避只对非 Poison / Lightning 伤害生效；否则每轮只攻击 1 次
     const chipDps = (pd, ph) => {
         const hp = h(ph);
-        if (mobAtkType === "Poison" || mobAtkType === "Lightning") {
+        if (bodyDamageIgnoresArmor()) {
             return d(pd, hp) / r(2.5, hp);
         }
         return d(pd, hp) * 10 / (r(2.5, hp) + 0.9 ** 10 / (1 - 0.9 ** 10) * 0.04);
@@ -527,10 +537,10 @@ function cal(petal) {
     if (f("qbean") || f("qbean_0")) return d(164025, h(78732))/r(2, h(78732));
     if (f("qbean_1")) return d(246037.5, h(78732))/r(2, h(78732));
 
-    if (f("mbone")) return d(3402, h(2430), "bone", 2430)/r(2.5, h(2430)+4860);
-    if (f("ubone")) return d(10206, h(7290), "bone", 7290)/r(2.5, h(7290)+14580);
-    if (f("bone")) return d(30618, h(21870), "bone", 21870)/r(2.5, h(21870)+43740);
-    if (f("qbone")) return d(91854, h(65610), "bone", 65610)/r(2.5, h(65610)+131220);
+    if (f("mbone")) return d(3402, h(2430), "bone", 2430)/r(2.5, boneSurvivalHealth(h(2430), 2430));
+    if (f("ubone")) return d(10206, h(7290), "bone", 7290)/r(2.5, boneSurvivalHealth(h(7290), 7290));
+    if (f("bone")) return d(30618, h(21870), "bone", 21870)/r(2.5, boneSurvivalHealth(h(21870), 21870));
+    if (f("qbone")) return d(91854, h(65610), "bone", 65610)/r(2.5, boneSurvivalHealth(h(65610), 65610));
 
     if (f("mbroccoli") || f("mbroccoli_0")) return d(4556.25, h(2430))/r(2.8, h(2430));
     if (f("mbroccoli_1") || f("mbroccoli_2") || f("mbroccoli_3")) return (d(4556.25, h(2430))+d(1518.75, h(810)))/r(2.8, h(2430))*t();
@@ -901,7 +911,7 @@ function calw(petal, angle) {
     // Chip：90% 闪避只对非 Poison / Lightning 伤害生效；否则每轮只攻击 1 次
     const chipDps = (pd, ph) => {
         const hp = h(ph);
-        if (mobAtkType === "Poison" || mobAtkType === "Lightning") {
+        if (bodyDamageIgnoresArmor()) {
             return d(pd, hp) / T * g(r(2.5, hp));
         }
         return d(pd, hp) * 10 / T * g(r(2.5, hp) + 0.9 ** 10 / (1 - 0.9 ** 10) * 0.04);
@@ -914,7 +924,7 @@ function calw(petal, angle) {
 
     if (f("fossil") || f("qfossil")) {
         // 永不打碎时 wheel 模式按接触时间占比（angle/360）折算
-        const armorF = 20995.2, phF = h(669222);
+        const armorF = bodyDamageIgnoresArmor() ? 0 : 20995.2, phF = h(669222);
         const stepF = ed * takenMult, perHitF = stepF - armorF;
         const hitDmgF = Math.max(0, 32805 * dmgMult - ea);
         if (perHitF <= 0) return hitDmgF * 250 * (angle / 360) * dodgeMult;
@@ -945,10 +955,10 @@ function calw(petal, angle) {
     if (f("qbean") || f("qbean_0")) return d(164025, h(78732))/T*g(r(2, h(78732)));
     if (f("qbean_1")) return d(246037.5, h(78732))/T*g(r(2, h(78732)));
 
-    if (f("mbone")) return d(3402, h(2430), "bone", 2430)/T*g(r(2.5, h(2430)+4860));
-    if (f("ubone")) return d(10206, h(7290), "bone", 7290)/T*g(r(2.5, h(7290)+14580));
-    if (f("bone")) return d(30618, h(21870), "bone", 21870)/T*g(r(2.5, h(21870)+43740));
-    if (f("qbone")) return d(91854, h(65610), "bone", 65610)/T*g(r(2.5, h(65610)+131220));
+    if (f("mbone")) return d(3402, h(2430), "bone", 2430)/T*g(r(2.5, boneSurvivalHealth(h(2430), 2430)));
+    if (f("ubone")) return d(10206, h(7290), "bone", 7290)/T*g(r(2.5, boneSurvivalHealth(h(7290), 7290)));
+    if (f("bone")) return d(30618, h(21870), "bone", 21870)/T*g(r(2.5, boneSurvivalHealth(h(21870), 21870)));
+    if (f("qbone")) return d(91854, h(65610), "bone", 65610)/T*g(r(2.5, boneSurvivalHealth(h(65610), 65610)));
 
     if (f("mbroccoli") || f("mbroccoli_0")) return d(4556.25, h(2430))/T*g(r(2.8, h(2430)));
     if (f("mbroccoli_1") || f("mbroccoli_2") || f("mbroccoli_3")) return (d(4556.25, h(2430))+d(1518.75, h(810)))/T*g(r(2.8, h(2430)))*t();
