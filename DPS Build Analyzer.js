@@ -1510,9 +1510,13 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
     }
 
     let total = dps_vals.reduce((a, b) => a + b, 0);
-    let period_info = "";
+    let period = null;
     if (mode === "wheel") {
-        period_info = `2π/(${trimNum(rot_tmp)}*(0.3+0.7*${trimNum(rotspeed)}))=${(2 * Math.PI / rot).toFixed(3)}`;
+        period = {
+            base: trimNum(rot_tmp),
+            speed: trimNum(rotspeed),
+            value: (2 * Math.PI / rot).toFixed(3)
+        };
     }
 
     return {
@@ -1522,6 +1526,6 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
         subpetals: build_subpetals,
         dps: dps_vals.map(String),
         total: total.toString(),
-        period_info: period_info
+        period: period
     };
 }

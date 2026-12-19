@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DPS Build Analyzer v3.7.7</title>
+    <title>DPS Build Analyzer v3.7.8</title>
     <!-- 使用本地准备好的 favicon.png -->
     <link rel="icon" type="image/png" href="favicon.png">
 
@@ -465,16 +465,19 @@
         }
 
         .dps-table .period-row td {
-            text-align: left;
             white-space: normal;
-            color: var(--text-main);
-            font-size: 12px;
             padding: 8px 16px;
         }
 
-        .dps-table .period-label {
-            font-weight: 600;
-            margin-right: 4px;
+        .dps-table .period-row .period-expression {
+            text-align: left;
+            color: var(--text-main);
+            font-size: 13px;
+        }
+
+        .dps-table math {
+            font-family: "Cambria Math", "STIX Two Math", "Times New Roman", serif;
+            font-size: 18px;
         }
 
         .extra-info {
@@ -658,6 +661,11 @@
     <div class="modal-content">
         <span class="close-btn" onclick="toggleModal()">&times;</span>
         <h2>更新日志</h2>
+        <h3>v3.7.8 (2026.12.19)</h3>
+        <ul>
+            <li>wheel 周期行拆分为“周期”标签与表达式两个单元格</li>
+            <li>周期表达式改用数学排版，显示分数线与乘号并修正 π 字形</li>
+        </ul>
         <h3>v3.7.7 (2026.12.17)</h3>
         <ul>
             <li>调整生物菜单排序与变种归类，基础种类优先</li>
@@ -837,7 +845,7 @@
 
 <div class="container">
     <div class="header">
-        <h1>DPS Build Analyzer v3.7.7</h1>
+        <h1>DPS Build Analyzer v3.7.8</h1>
         <p>花瓣 / 天赋 / 生物体伤 / 生物护甲 → 各花瓣 DPS 与总 DPS</p>
     </div>
 
@@ -1203,7 +1211,7 @@
         </details>
 
         <div class="author-info">
-            <p>版本：v3.7.7 | 更新于 2026.12.17</p>
+            <p>版本：v3.7.8 | 更新于 2026.12.19</p>
             <p>原作者：Hu0_gu0_4u31（florr：Huo_guo_tu31）</p>
         </div>
     </div>
@@ -2159,14 +2167,33 @@
         return isFinite(n) ? n.toFixed(1) : String(v);
     }
 
+    function renderPeriodMath(period) {
+        if (!period) return '';
+        const base = String(period.base);
+        const speed = String(period.speed);
+        const value = String(period.value);
+        return `<math xmlns="http://www.w3.org/1998/Math/MathML" display="inline">
+            <mstyle displaystyle="true">
+                <mfrac>
+                    <mrow><mn>2</mn><mi mathvariant="normal">π</mi></mrow>
+                    <mrow>
+                        <mn>${base}</mn><mo>×</mo>
+                        <mo>(</mo><mn>0.3</mn><mo>+</mo><mn>0.7</mn><mo>×</mo><mn>${speed}</mn><mo>)</mo>
+                    </mrow>
+                </mfrac>
+            </mstyle>
+            <mo>=</mo>
+            <mn>${value}</mn>
+        </math>`;
+    }
+
     function renderTable(data, container) {
         let html = '';
 
         html += `<table class="dps-table">`;
 
-        const columnCount = data.builds.length + 2;
-        if (data.period_info) {
-            html += `<tr class="period-row"><td colspan="${columnCount}"><span class="period-label">【周期】</span>${data.period_info}</td></tr>`;
+        if (data.period) {
+            html += `<tr class="period-row"><td>周期</td><td class="period-expression" colspan="${data.builds.length + 1}">${renderPeriodMath(data.period)}</td></tr>`;
         }
 
         html += `<tr>`;
