@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DPS Build Analyzer v3.7.8</title>
+    <title>DPS Build Analyzer v3.8.0</title>
     <!-- 使用本地准备好的 favicon.png -->
     <link rel="icon" type="image/png" href="favicon.png">
 
@@ -278,6 +278,46 @@
 
         .mob-atk {
             color: var(--text-muted);
+        }
+
+        /* --- 添加花瓣 --- */
+        .petal-input-row {
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+        }
+
+        .petal-input-row #build {
+            flex: 1 1 0;
+            min-width: 0;
+            width: auto;
+        }
+
+        .petal-picker {
+            flex: 0 0 auto;
+        }
+
+        .petal-picker .mob-picker-display {
+            min-height: 36px;
+            padding: 8px 10px;
+            font-size: 13px;
+        }
+
+        .petal-count-field {
+            flex: 0 0 auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .petal-count-field label {
+            margin-bottom: 4px;
+            font-size: 11px;
+            line-height: 1.2;
+        }
+
+        .petal-count-field input[type="number"] {
+            width: 64px;
+            padding: 8px 6px;
         }
 
         .checkbox-container {
@@ -661,6 +701,12 @@
     <div class="modal-content">
         <span class="close-btn" onclick="toggleModal()">&times;</span>
         <h2>更新日志</h2>
+        <h3>v3.8.0 (2026.12.19)</h3>
+        <ul>
+            <li>新增“添加花瓣”悬浮菜单，按稀有度、攻击属性、花瓣与变种逐级选择</li>
+            <li>新增“花瓣数量”输入框，选择花瓣后按数量追加到构筑输入框</li>
+            <li>花瓣选择支持图标名 egg(ant) / egg(beetle) / leaf(golden) / leaf(dead) 与耐久属性标注</li>
+        </ul>
         <h3>v3.7.8 (2026.12.19)</h3>
         <ul>
             <li>wheel 周期行拆分为“周期”标签与表达式两个单元格</li>
@@ -845,15 +891,25 @@
 
 <div class="container">
     <div class="header">
-        <h1>DPS Build Analyzer v3.7.8</h1>
+        <h1>DPS Build Analyzer v3.8.0</h1>
         <p>花瓣 / 天赋 / 生物体伤 / 生物护甲 → 各花瓣 DPS 与总 DPS</p>
     </div>
 
     <div class="panel">
         <div class="form-grid-1">
             <div class="form-group" style="grid-column: span 2;">
-                <label>花瓣（空格分隔，可加数量前缀）</label>
-                <input type="text" id="build" value="">
+                <label for="build">花瓣（空格分隔，可加数量前缀）</label>
+                <div class="petal-input-row">
+                    <input type="text" id="build" value="">
+                    <div id="petal-picker" class="mob-picker petal-picker">
+                        <div id="petal-picker-display" class="mob-picker-display" role="button" tabindex="0" aria-label="添加花瓣">添加花瓣</div>
+                        <div id="petal-picker-menu" class="mob-picker-menu"></div>
+                    </div>
+                    <div class="petal-count-field">
+                        <label for="petal-count">花瓣数量</label>
+                        <input type="number" id="petal-count" min="1" max="10" step="1" value="1" inputmode="numeric" autocomplete="off">
+                    </div>
+                </div>
                 <div id="wheel-hint" class="form-hint" role="status"></div>
                 <div id="slot-hint" class="form-hint" role="status"></div>
                 <div id="lentil-hint" class="form-hint" role="status"></div>
@@ -1162,7 +1218,7 @@
                 <p>3. 目前支持的花瓣：所有 m/u/s/q/t 等级的一帧十判花瓣（部分魔法花瓣除外）、部分非一帧十判花瓣。</p>
                 <p>4. 花瓣名的特殊情况：</p>
                 <ul>
-                    <li>(1) 缩写：ant egg -> agg；beetle egg -> bgg；golden leaf -> gl。</li>
+                    <li>(1) 缩写：ant egg -> agg；beetle egg -> bgg；golden leaf -> gl。添加花瓣菜单及输入也支持图标名写法：egg(ant)、egg(beetle)、leaf(golden)、leaf(dead)。</li>
                     <li>(2) 不含 (1) 的情况中，图标显示花瓣名与真实花瓣名不同时，采用图标显示花瓣名，如 cogwheel 应写为
                         cog。
                     </li>
@@ -1195,6 +1251,7 @@
                     本身伤害可以叠加；<code>privet</code> 现在只需输入 <code>privet</code>，不再支持后缀区分。</p>
                 <p>7. <strong>Eternal</strong>：<code>tfragment</code> 的数值按 Super Fragment ×3 计算；<code>ttriangle</code>
                     的伤害加成仍依据 <code>striangle</code> 的数量计算。</p>
+                <p>8. 花瓣输入框右侧的“添加花瓣”可按 稀有度 → 攻击属性 → 花瓣（→ _数字 变种）逐级选择；最后一层会括号标注耐久属性。右侧“花瓣数量”限定 1-10，默认 1；选择后按数量追加到输入框末尾。</p>
             </div>
         </details>
 
@@ -1211,7 +1268,7 @@
         </details>
 
         <div class="author-info">
-            <p>版本：v3.7.8 | 更新于 2026.12.19</p>
+            <p>版本：v3.8.0 | 更新于 2026.12.19</p>
             <p>原作者：Hu0_gu0_4u31（florr：Huo_guo_tu31）</p>
         </div>
     </div>
@@ -1560,9 +1617,311 @@
         // 点击显示框可展开/收起（触屏用），鼠标悬停由 CSS 控制
         display.addEventListener("click", e => {
             e.stopPropagation();
+            const petalPicker = document.getElementById("petal-picker");
+            if (petalPicker) petalPicker.classList.remove("open");
             picker.classList.toggle("open");
         });
         document.addEventListener("click", () => picker.classList.remove("open"));
+    }
+
+    // --- 添加花瓣菜单 ---
+    const PETAL_RARITY_LABELS = { m: "Mythic", u: "Ultra", s: "Super", q: "Unique", t: "Eternal" };
+    const PETAL_RARITY_ORDER = ["m", "u", "s", "q", "t"];
+    const PETAL_ATTACK_ORDER = ["Normal", "Pierce", "Blunt", "Poison", "Lightning", "Soft"];
+    const PETAL_ATTACK_OVERRIDES = { grapes: "Poison", iris: "Poison", pincer: "Poison", laser: "Lightning" };
+    const PETAL_TARGET_MAX = { m: 7, u: 8, s: 9, q: 10, t: 10 };
+
+    // 花瓣菜单数据：name 同时用于显示与构筑输入；稀有度字符串按 m/u/s/q/t 排列
+    const PETAL_FAMILIES = [
+        { name: "basic", rarities: "musqt" },
+        { name: "egg(ant)", rarities: "musqt" },
+        { name: "battery", rarities: "musqt", targets: true },
+        { name: "bean", rarities: "musqt", variants: [0, 1] },
+        { name: "egg(beetle)", rarities: "musqt" },
+        { name: "bone", rarities: "musqt" },
+        { name: "broccoli", rarities: "musqt", variants: [0, 1, 2, 3] },
+        { name: "bur", rarities: "musqt" },
+        { name: "cactus", rarities: "musqt" },
+        { name: "cactus_magic", rarities: "musqt", sortBase: "cactus", sortVariant: true },
+        { name: "card", rarities: "musqt" },
+        { name: "carrot", rarities: "musqt", variants: [0, 1] },
+        { name: "chip", rarities: "musqt" },
+        { name: "claw", rarities: "musqt", variants: [0, 1] },
+        { name: "clay", rarities: "musqt", variants: [0, 1] },
+        { name: "clover", rarities: "musqt" },
+        { name: "cog", rarities: "musqt" },
+        { name: "coin", rarities: "musqt" },
+        { name: "coral", rarities: "musqt" },
+        { name: "corn", rarities: "musqt" },
+        { name: "crystal", rarities: "musqt" },
+        { name: "dandelion", rarities: "musqt" },
+        { name: "dice", rarities: "musqt" },
+        { name: "domino", rarities: "musqt" },
+        { name: "dust", rarities: "musqt" },
+        { name: "fang", rarities: "musqt" },
+        { name: "faster", rarities: "musqt" },
+        { name: "fossil", rarities: "q" },
+        { name: "fragment", rarities: "must" },
+        { name: "glass", rarities: "musqt" },
+        { name: "grapes", rarities: "musqt", variants: [0, 1, 2, 3, 4, 5, 6] },
+        { name: "heavy", rarities: "musqt" },
+        { name: "iris", rarities: "musqt" },
+        { name: "jelly", rarities: "musqt" },
+        { name: "laser", rarities: "musqt", variants: [0, 1] },
+        { name: "leaf", rarities: "musqt" },
+        { name: "leaf(dead)", rarities: "musqt" },
+        { name: "leaf(golden)", rarities: "usqt" },
+        { name: "leaf(magic)", rarities: "musqt" },
+        { name: "lentil", rarities: "musqt" },
+        { name: "light", rarities: "musqt" },
+        { name: "lightning", rarities: "musqt", targets: true },
+        { name: "missile", rarities: "musqt", variants: [0, 1] },
+        { name: "missile(mecha)", rarities: "musqt", variants: [0, 1] },
+        { name: "mjolnir", rarities: "q" },
+        { name: "orange", rarities: "musqt" },
+        { name: "pearl", rarities: "musqt", variants: [0, 1] },
+        { name: "peas", rarities: "musqt", variants: [0, 1, 2, 3, 4, 5, 6] },
+        { name: "pincer", rarities: "musqt" },
+        { name: "pollen", rarities: "musqt", variants: [0, 1] },
+        { name: "privet", rarities: "musqt" },
+        { name: "rice", rarities: "musqt" },
+        { name: "rock", rarities: "musqt" },
+        { name: "salt", rarities: "musqt" },
+        { name: "sand", rarities: "musqt" },
+        { name: "sawblade", rarities: "musqt" },
+        { name: "soil", rarities: "musqt" },
+        { name: "square", rarities: "musqt" },
+        { name: "starfish", rarities: "musqt" },
+        { name: "stick", rarities: "musqt" },
+        { name: "stinger", rarities: "musqt" },
+        { name: "stinger(blood)", rarities: "musqt" },
+        { name: "talisman", rarities: "musqt" },
+        { name: "tomato", rarities: "musqt", variants: [0, 1] },
+        { name: "triangle", rarities: "musqt" },
+        { name: "uranium", rarities: "musqt" },
+        { name: "web(electric)", rarities: "musqt" },
+        { name: "wing", rarities: "musqt" },
+        { name: "yinyang", rarities: "musqt" },
+        { name: "yucca", rarities: "musqt" }
+    ];
+
+    let PETAL_TREE = null;
+
+    function petalSortBase(family) {
+        return family.sortBase || family.name.replace(/\([^)]*\)$/, "");
+    }
+
+    function petalSortIsVariant(family) {
+        if (family.sortVariant !== undefined) return family.sortVariant;
+        return petalSortBase(family) !== family.name;
+    }
+
+    function comparePetalEntries(a, b) {
+        const baseA = petalSortBase(a.family);
+        const baseB = petalSortBase(b.family);
+        const variantA = petalSortIsVariant(a.family);
+        const variantB = petalSortIsVariant(b.family);
+        return baseA.localeCompare(baseB)
+            || (variantA === variantB ? 0 : (variantA ? 1 : -1))
+            || a.family.name.localeCompare(b.family.name);
+    }
+
+    function getPetalVariantSuffixes(family, rarity) {
+        if (family.variants) return [...family.variants].sort((a, b) => a - b);
+        if (family.targets) {
+            const max = PETAL_TARGET_MAX[rarity] || 1;
+            return Array.from({ length: max }, (_, i) => i + 1);
+        }
+        return [];
+    }
+
+    function getPetalToken(family, rarity, suffix) {
+        const rarityPrefix = rarity === "s" ? "" : rarity;
+        return rarityPrefix + family.name + (suffix === null ? "" : "_" + suffix);
+    }
+
+    function getPetalDurabilityLabel(token) {
+        if (!petalHasDurabilityDisplay(token)) return "";
+        const durability = petalTypesOf(token)[1];
+        return durability ? ` (${durability})` : "";
+    }
+
+    function getPetalLastLevelLabel(family, rarity, suffix) {
+        const token = getPetalToken(family, rarity, suffix);
+        const name = family.name + (suffix === null ? "" : "_" + suffix);
+        return name + getPetalDurabilityLabel(token);
+    }
+
+    function buildPetalTree() {
+        const tree = {};
+        PETAL_RARITY_ORDER.forEach(rarity => { tree[rarity] = {}; });
+        PETAL_FAMILIES.forEach(family => {
+            for (const rarity of family.rarities) {
+                const attack = PETAL_ATTACK_OVERRIDES[family.name]
+                    || petalTypesOf(family.name)[0]
+                    || "Normal";
+                if (!tree[rarity][attack]) tree[rarity][attack] = [];
+                tree[rarity][attack].push({
+                    family,
+                    rarity,
+                    attack,
+                    variants: getPetalVariantSuffixes(family, rarity)
+                });
+            }
+        });
+        PETAL_RARITY_ORDER.forEach(rarity => {
+            Object.keys(tree[rarity]).forEach(attack => {
+                tree[rarity][attack].sort(comparePetalEntries);
+            });
+        });
+        return tree;
+    }
+
+    function normalizePetalCountInput() {
+        const input = document.getElementById("petal-count");
+        let n = Number(input.value);
+        if (!Number.isFinite(n)) n = 1;
+        n = Math.round(n);
+        n = Math.min(10, Math.max(1, n));
+        input.value = String(n);
+        return n;
+    }
+
+    function addPetalToBuild(family, rarity, suffix) {
+        const count = normalizePetalCountInput();
+        const token = getPetalToken(family, rarity, suffix);
+        const countPrefix = count > 1 ? String(count) : "";
+        const buildInput = document.getElementById("build");
+        const current = buildInput.value.trim();
+        buildInput.value = current ? `${current} ${countPrefix}${token}` : `${countPrefix}${token}`;
+
+        // 选完花瓣视为一次完整输入，立即刷新提示
+        buildHintsArmed = true;
+        updateWheelHint();
+
+        const picker = document.getElementById("petal-picker");
+        if (picker) picker.classList.remove("open");
+    }
+
+    function setupPetalPicker() {
+        PETAL_TREE = buildPetalTree();
+        const picker = document.getElementById("petal-picker");
+        const menu = document.getElementById("petal-picker-menu");
+        const display = document.getElementById("petal-picker-display");
+        const countInput = document.getElementById("petal-count");
+
+        function makeOption(label, hasSubmenu) {
+            const option = document.createElement("div");
+            option.className = "mob-option";
+            const text = document.createElement("span");
+            text.textContent = label;
+            option.appendChild(text);
+            if (hasSubmenu) {
+                const arrow = document.createElement("span");
+                arrow.className = "mob-arrow";
+                arrow.textContent = "▶";
+                option.appendChild(arrow);
+            }
+            return option;
+        }
+
+        const root = document.createElement("ul");
+        root.className = "mob-menu-list";
+
+        PETAL_RARITY_ORDER.forEach(rarity => {
+            const rarityLi = document.createElement("li");
+            const rarityOpt = makeOption(PETAL_RARITY_LABELS[rarity], true);
+            rarityOpt.addEventListener("click", e => {
+                e.stopPropagation();
+                rarityLi.classList.toggle("show-sub");
+            });
+            rarityLi.appendChild(rarityOpt);
+
+            const attackList = document.createElement("ul");
+            attackList.className = "mob-menu-list mob-submenu";
+
+            PETAL_ATTACK_ORDER.forEach(attack => {
+                const entries = PETAL_TREE[rarity][attack];
+                if (!entries || !entries.length) return;
+
+                const attackLi = document.createElement("li");
+                const attackOpt = makeOption(attack, true);
+                attackOpt.addEventListener("click", e => {
+                    e.stopPropagation();
+                    attackLi.classList.toggle("show-sub");
+                });
+                attackLi.appendChild(attackOpt);
+
+                const petalList = document.createElement("ul");
+                petalList.className = "mob-menu-list mob-submenu";
+
+                entries.forEach(entry => {
+                    const petalLi = document.createElement("li");
+                    const hasVariants = entry.variants.length > 0;
+                    const petalName = entry.family.name;
+                    const petalOpt = makeOption(petalName, hasVariants);
+                    petalLi.appendChild(petalOpt);
+
+                    if (hasVariants) {
+                        petalOpt.addEventListener("click", e => {
+                            e.stopPropagation();
+                            petalLi.classList.toggle("show-sub");
+                        });
+
+                        const variantList = document.createElement("ul");
+                        variantList.className = "mob-menu-list mob-submenu mob-submenu-wide";
+                        entry.variants.forEach(suffix => {
+                            const variantLi = document.createElement("li");
+                            const variantOpt = makeOption(
+                                getPetalLastLevelLabel(entry.family, entry.rarity, suffix),
+                                false
+                            );
+                            variantOpt.addEventListener("click", e => {
+                                e.stopPropagation();
+                                addPetalToBuild(entry.family, entry.rarity, suffix);
+                            });
+                            variantLi.appendChild(variantOpt);
+                            variantList.appendChild(variantLi);
+                        });
+                        petalLi.appendChild(variantList);
+                    } else {
+                        const label = getPetalLastLevelLabel(entry.family, entry.rarity, null);
+                        petalOpt.querySelector("span").textContent = label;
+                        petalOpt.addEventListener("click", e => {
+                            e.stopPropagation();
+                            addPetalToBuild(entry.family, entry.rarity, null);
+                        });
+                    }
+
+                    petalList.appendChild(petalLi);
+                });
+
+                attackLi.appendChild(petalList);
+                attackList.appendChild(attackLi);
+            });
+
+            rarityLi.appendChild(attackList);
+            root.appendChild(rarityLi);
+        });
+
+        menu.appendChild(root);
+
+        display.addEventListener("click", e => {
+            e.stopPropagation();
+            const mobPicker = document.getElementById("mob-picker");
+            if (mobPicker) mobPicker.classList.remove("open");
+            picker.classList.toggle("open");
+        });
+        display.addEventListener("keydown", e => {
+            if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                display.click();
+            }
+        });
+        document.addEventListener("click", () => picker.classList.remove("open"));
+
+        countInput.addEventListener("blur", normalizePetalCountInput);
+        countInput.addEventListener("change", normalizePetalCountInput);
     }
 
     function stepX(dir) {
@@ -2072,6 +2431,7 @@
     // --- 初始化与计算逻辑 ---
     function init() {
         setupMobPicker();
+        setupPetalPicker();
         initInputs();
         updateTP();
 

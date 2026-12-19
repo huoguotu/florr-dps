@@ -64,6 +64,13 @@ function normTypeKey(s) {
         .replace(/^\d+/, "");
 }
 
+// 花瓣输入别名：菜单/构筑里使用图标显示名，计算时映射到内部缩写
+function normalizePetalAlias(s) {
+    return String(s || "")
+        .replace(/egg\(ant\)/g, "agg")
+        .replace(/egg\(beetle\)/g, "bgg");
+}
+
 // 花瓣：["伤害属性", "抗伤属性"]。未收录的花瓣按 Normal / Normal 处理。
 // 后缀定语（Cactus-Magic、Stinger-Blood、Leaf-Dead 等）同时收录两种语序。
 const PETAL_TYPES = {
@@ -227,7 +234,7 @@ const MOB_TYPES = {
 
 // 花瓣 token → 属性；支持数量前缀已展开、稀有度前缀（m/u/s/q/t）、"_" 结尾、"_数字" 分支后缀
 function petalTypesOf(token) {
-    const base = normTypeKey(token);
+    const base = normTypeKey(normalizePetalAlias(token));
     if (!base) return ["Normal", "Normal"];
     const variants = [base, base.replace(/_+$/, ""), base.replace(/_\d+$/, "")];
     for (const v of variants) {
@@ -243,7 +250,7 @@ function petalTypesOf(token) {
 
 // 花瓣 token → 可能的 base 名集合（去掉稀有度前缀、尾部 _ / _数字、_blood 等）
 function petalBaseCandidates(token) {
-    const p = normTypeKey(token);
+    const p = normTypeKey(normalizePetalAlias(token));
     const raws = new Set([p]);
     for (const x of [...raws]) {
         raws.add(x.replace(/_+$/, ""));
@@ -465,11 +472,12 @@ function hr(rel, ph = 1) {
 
 function cal(petal) {
     const f = (name) => {
-        if (petal === name || petal === 's' + name) return true;
+        const p = normalizePetalAlias(petal);
+        if (p === name || p === 's' + name) return true;
         // Eternal 前缀 t：除 Fossil / Mjolnir 外，与 Unique (q) 分支共用
         if (name[0] === 'q') {
             const rest = name.slice(1);
-            if (rest !== 'fossil' && rest !== 'mjolnir' && petal === 't' + rest) return true;
+            if (rest !== 'fossil' && rest !== 'mjolnir' && p === 't' + rest) return true;
         }
         return false;
     };
@@ -867,11 +875,12 @@ function cal(petal) {
 
 function calw(petal, angle) {
     const f = (name) => {
-        if (petal === name || petal === 's' + name) return true;
+        const p = normalizePetalAlias(petal);
+        if (p === name || p === 's' + name) return true;
         // Eternal 前缀 t：除 Fossil / Mjolnir 外，与 Unique (q) 分支共用
         if (name[0] === 'q') {
             const rest = name.slice(1);
-            if (rest !== 'fossil' && rest !== 'mjolnir' && petal === 't' + rest) return true;
+            if (rest !== 'fossil' && rest !== 'mjolnir' && p === 't' + rest) return true;
         }
         return false;
     };
