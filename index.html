@@ -705,7 +705,8 @@
         <ul>
             <li>新增“添加花瓣”悬浮菜单，按稀有度、攻击属性、花瓣与变种逐级选择</li>
             <li>新增“花瓣数量”输入框，选择花瓣后按数量追加到构筑输入框</li>
-            <li>花瓣选择支持图标名 egg(ant) / egg(beetle) / leaf(golden) / leaf(dead) 与耐久属性标注</li>
+            <li>花瓣菜单显示图标名、写入缩写，并标注最后一层耐久属性</li>
+            <li>Super golden leaf 特殊写入为 sgl</li>
         </ul>
         <h3>v3.7.8 (2026.12.19)</h3>
         <ul>
@@ -1218,7 +1219,7 @@
                 <p>3. 目前支持的花瓣：所有 m/u/s/q/t 等级的一帧十判花瓣（部分魔法花瓣除外）、部分非一帧十判花瓣。</p>
                 <p>4. 花瓣名的特殊情况：</p>
                 <ul>
-                    <li>(1) 缩写：ant egg -> agg；beetle egg -> bgg；golden leaf -> gl。添加花瓣菜单及输入也支持图标名写法：egg(ant)、egg(beetle)、leaf(golden)、leaf(dead)。</li>
+                    <li>(1) 缩写：ant egg -> agg；beetle egg -> bgg；golden leaf -> gl；dead leaf -> dl。添加花瓣菜单显示 egg(ant)、egg(beetle)、leaf(golden)、leaf(dead)，选中后写入对应缩写；直接输入这些全写也合法。Super 花瓣通常省略 s，但 golden leaf 特殊写作 sgl。</li>
                     <li>(2) 不含 (1) 的情况中，图标显示花瓣名与真实花瓣名不同时，采用图标显示花瓣名，如 cogwheel 应写为
                         cog。
                     </li>
@@ -1251,7 +1252,7 @@
                     本身伤害可以叠加；<code>privet</code> 现在只需输入 <code>privet</code>，不再支持后缀区分。</p>
                 <p>7. <strong>Eternal</strong>：<code>tfragment</code> 的数值按 Super Fragment ×3 计算；<code>ttriangle</code>
                     的伤害加成仍依据 <code>striangle</code> 的数量计算。</p>
-                <p>8. 花瓣输入框右侧的“添加花瓣”可按 稀有度 → 攻击属性 → 花瓣（→ _数字 变种）逐级选择；最后一层会括号标注耐久属性。右侧“花瓣数量”限定 1-10，默认 1；选择后按数量追加到输入框末尾。</p>
+                <p>8. 花瓣输入框右侧的“添加花瓣”可按 稀有度 → 攻击属性 → 花瓣（→ _数字 变种）逐级选择；最后一层会括号标注耐久属性。右侧“花瓣数量”限定 1-10，默认 1；选择后按缩写写入并按数量追加到输入框末尾。</p>
             </div>
         </details>
 
@@ -1707,6 +1708,14 @@
 
     let PETAL_TREE = null;
 
+    // 菜单显示图标名，实际写入构筑输入框时使用缩写
+    const PETAL_INPUT_NAMES = {
+        "egg(ant)": "agg",
+        "egg(beetle)": "bgg",
+        "leaf(golden)": "gl",
+        "leaf(dead)": "dl"
+    };
+
     function petalSortBase(family) {
         return family.sortBase || family.name.replace(/\([^)]*\)$/, "");
     }
@@ -1736,8 +1745,11 @@
     }
 
     function getPetalToken(family, rarity, suffix) {
-        const rarityPrefix = rarity === "s" ? "" : rarity;
-        return rarityPrefix + family.name + (suffix === null ? "" : "_" + suffix);
+        const inputName = PETAL_INPUT_NAMES[family.name] || family.name;
+        let rarityPrefix = rarity === "s" ? "" : rarity;
+        // Super 通常省略 s；golden leaf 为避免与 gl 提示冲突，Super 必须写 sgl
+        if (rarity === "s" && inputName === "gl") rarityPrefix = "s";
+        return rarityPrefix + inputName + (suffix === null ? "" : "_" + suffix);
     }
 
     function getPetalDurabilityLabel(token) {
