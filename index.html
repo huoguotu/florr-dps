@@ -67,7 +67,7 @@
 
         .form-grid-1 {
             display: grid;
-            grid-template-columns: repeat(8, 1fr);
+            grid-template-columns: repeat(6, 1fr);
             gap: 16px;
             margin-bottom: 16px;
         }
@@ -296,6 +296,17 @@
 
         .petal-picker {
             flex: 0 0 auto;
+        }
+
+        /* 添加花瓣按钮位于行尾，菜单向右会被裁切，因此整体向左展开 */
+        .petal-picker .mob-picker-menu {
+            left: auto;
+            right: 0;
+        }
+
+        .petal-picker .mob-submenu {
+            left: auto;
+            right: 100%;
         }
 
         .petal-picker .mob-picker-display {
@@ -924,7 +935,7 @@
 
     <div class="panel">
         <div class="form-grid-1">
-            <div class="form-group" style="grid-column: span 2;">
+            <div class="form-group" style="grid-column: 1 / -1;">
                 <label for="build">花瓣（空格分隔，可加数量前缀）</label>
                 <div class="petal-input-row">
                     <input type="text" id="build" value="">
@@ -1879,7 +1890,7 @@
             if (hasSubmenu) {
                 const arrow = document.createElement("span");
                 arrow.className = "mob-arrow";
-                arrow.textContent = "▶";
+                arrow.textContent = "◀";
                 option.appendChild(arrow);
             }
             return option;
