@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>DPS Build Analyzer v3.8.1</title>
+    <title>DPS Build Analyzer v3.9.0</title>
     <!-- 使用本地准备好的 favicon.png -->
     <link rel="icon" type="image/png" href="favicon.png">
 
@@ -701,6 +701,10 @@
     <div class="modal-content">
         <span class="close-btn" onclick="toggleModal()">&times;</span>
         <h2>更新日志</h2>
+        <h3>v3.9.0 (2026.12.19)</h3>
+        <ul>
+            <li>新增全稀有度 Thorn 花瓣，Pierce 属性，固定第二冷却且无 _0/_1 区分</li>
+        </ul>
         <h3>v3.8.1 (2026.12.19)</h3>
         <ul>
             <li>闪电 / 毒生物体伤无视 bone / fossil 的护甲（与 chip 的判定一致）</li>
@@ -896,7 +900,7 @@
 
 <div class="container">
     <div class="header">
-        <h1>DPS Build Analyzer v3.8.1</h1>
+        <h1>DPS Build Analyzer v3.9.0</h1>
         <p>花瓣 / 天赋 / 生物体伤 / 生物护甲 → 各花瓣 DPS 与总 DPS</p>
     </div>
 
@@ -1258,6 +1262,7 @@
                 <p>7. <strong>Eternal</strong>：<code>tfragment</code> 的数值按 Super Fragment ×3 计算；<code>ttriangle</code>
                     的伤害加成仍依据 <code>striangle</code> 的数量计算。</p>
                 <p>8. 花瓣输入框右侧的“添加花瓣”可按 稀有度 → 攻击属性 → 花瓣（→ _数字 变种）逐级选择；最后一层会括号标注耐久属性。右侧“花瓣数量”限定 1-10，默认 1；选择后按缩写写入并按数量追加到输入框末尾。</p>
+                <p>9. Thorn 没有 _0/_1 区分：输入 <code>thorn</code>、<code>thorn_0</code> 或 <code>thorn_1</code> 均按同一公式计算；添加花瓣菜单中不会出现变种层。</p>
             </div>
         </details>
 
@@ -1274,7 +1279,7 @@
         </details>
 
         <div class="author-info">
-            <p>版本：v3.8.1 | 更新于 2026.12.19</p>
+            <p>版本：v3.9.0 | 更新于 2026.12.19</p>
             <p>原作者：Hu0_gu0_4u31（florr：Huo_guo_tu31）</p>
         </div>
     </div>
@@ -1701,6 +1706,7 @@
         { name: "stick", rarities: "musqt" },
         { name: "stinger", rarities: "musqt" },
         { name: "stinger(blood)", rarities: "musqt" },
+        { name: "thorn", rarities: "musqt" },
         { name: "talisman", rarities: "musqt" },
         { name: "tomato", rarities: "musqt", variants: [0, 1] },
         { name: "triangle", rarities: "musqt" },

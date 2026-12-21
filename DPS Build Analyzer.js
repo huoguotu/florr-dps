@@ -71,6 +71,14 @@ function normalizePetalAlias(s) {
         .replace(/egg\(beetle\)/g, "bgg");
 }
 
+// Thorn：全稀有度；输入可带 _0/_1，但计算上不区分
+const THORN_DAMAGE = { m: 4860, u: 14580, s: 43740, q: 131220, t: 131220 };
+function thornRarityOf(token) {
+    const m = String(token || "").match(/^(?:s)?(m|u|q|t)?thorn(?:_[01])?$/);
+    if (!m) return null;
+    return m[1] || "s";
+}
+
 // 花瓣：["伤害属性", "抗伤属性"]。未收录的花瓣按 Normal / Normal 处理。
 // 后缀定语（Cactus-Magic、Stinger-Blood、Leaf-Dead 等）同时收录两种语序。
 const PETAL_TYPES = {
@@ -122,6 +130,7 @@ const PETAL_TYPES = {
     stinger: ["Pierce", "Normal"],
     stinger_blood: ["Pierce", "Normal"],
     blood_stinger: ["Pierce", "Normal"],
+    thorn: ["Pierce", "Normal"],
     // Soft
     bean: ["Soft", "Normal"],
     broccoli: ["Soft", "Normal"],
@@ -842,6 +851,9 @@ function cal(petal) {
     if (f("stinger")) return d(43740)/r(10)*(5+dup);
     if (f("qstinger")) return d(131220)/r(10)*(5+dup);
 
+    const thornRarity = thornRarityOf(petal);
+    if (thornRarity) return d(THORN_DAMAGE[thornRarity]) / (r(1) + 1.2);
+
     if (f("mstinger(blood)")) return d(8100)/r(7.5)*(3+dup);
     if (f("ustinger(blood)")) return d(14580)/r(7.5)*(5+dup);
     if (f("stinger(blood)")) return d(43740)/r(7.5)*(5+dup);
@@ -1259,6 +1271,9 @@ function calw(petal, angle) {
     if (f("ustinger")) return d(14580)/T*g(r(10))*(5+dup);
     if (f("stinger")) return d(43740)/T*g(r(10))*(5+dup);
     if (f("qstinger")) return d(131220)/T*g(r(10))*(5+dup);
+
+    const thornRarity = thornRarityOf(petal);
+    if (thornRarity) return d(THORN_DAMAGE[thornRarity]) / T * g(r(1) + 1.2);
 
     if (f("mstinger(blood)")) return d(8100)/T*g(r(7.5))*(3+dup);
     if (f("ustinger(blood)")) return d(14580)/T*g(r(7.5))*(5+dup);
