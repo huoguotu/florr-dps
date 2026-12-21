@@ -1246,7 +1246,7 @@
                 <p>3. 目前支持的花瓣：所有 m/u/s/q/t 等级的一帧十判花瓣（部分魔法花瓣除外）、部分非一帧十判花瓣。</p>
                 <p>4. 花瓣名的特殊情况：</p>
                 <ul>
-                    <li>(1) 缩写：ant egg -> agg；beetle egg -> bgg；golden leaf -> gl；dead leaf -> dl。添加花瓣菜单显示 egg(ant)、egg(beetle)、leaf(golden)、leaf(dead)，选中后写入对应缩写；直接输入这些全写也合法。Super 花瓣通常省略 s，但 golden leaf 特殊写作 sgl。</li>
+                    <li>(1) 缩写：ant egg -> agg；beetle egg -> bgg；golden leaf -> gl；dead leaf -> dl。添加花瓣菜单使用 Title Case、定语前置的显示名（如 Ant Egg、Beetle Egg、Blood Stinger、Magic Cactus、Golden Leaf、Dead Leaf）；选中后仍写入对应缩写，直接输入 egg(ant) / egg(beetle) / leaf(golden) / leaf(dead) 也合法。Super 花瓣通常省略 s，但 golden leaf 特殊写作 sgl。</li>
                     <li>(2) 不含 (1) 的情况中，图标显示花瓣名与真实花瓣名不同时，采用图标显示花瓣名，如 cogwheel 应写为
                         cog。
                     </li>
@@ -1280,7 +1280,7 @@
                 <p>7. <strong>Eternal</strong>：<code>tfragment</code> 的数值按 Super Fragment ×3 计算；<code>ttriangle</code>
                     的伤害加成仍依据 <code>striangle</code> 的数量计算。</p>
                 <p>8. 花瓣输入框右侧的“添加花瓣”可按 稀有度 → 攻击属性 → 花瓣（→ _数字 变种）逐级选择；最后一层会括号标注耐久属性。右侧“花瓣数量”限定 1-10，默认 1；选择后按缩写写入并按数量追加到输入框末尾。</p>
-                <p>9. Thorn 没有 _0/_1 区分：输入 <code>thorn</code>、<code>thorn_0</code> 或 <code>thorn_1</code> 均按同一公式计算；添加花瓣菜单中不会出现变种层。</p>
+                <p>9. Thorn 没有 _0/_1 区分：输入 <code>thorn</code>、<code>thorn_0</code> 或 <code>thorn_1</code> 均按同一公式计算（大小写均可）；添加花瓣菜单中不会出现变种层。</p>
             </div>
         </details>
 
@@ -1304,7 +1304,7 @@
 </div>
 
 <!-- 引入核心计算逻辑 -->
-<script src="DPS%20Build%20Analyzer.js"></script>
+<script src="DPS%20Build%20Analyzer.js?v=3.9.1"></script>
 <script>
     // --- 模态框逻辑 ---
     function toggleModal() {
@@ -1735,6 +1735,24 @@
         { name: "yucca", rarities: "musqt" }
     ];
 
+    // 菜单显示名：Title Case、定语前置；输入 token 仍使用 PETAL_FAMILIES.name
+    const PETAL_DISPLAY_NAMES = {
+        "egg(ant)": "Ant Egg",
+        "egg(beetle)": "Beetle Egg",
+        "leaf(dead)": "Dead Leaf",
+        "leaf(golden)": "Golden Leaf",
+        "leaf(magic)": "Magic Leaf",
+        "cactus_magic": "Magic Cactus",
+        "stinger(blood)": "Blood Stinger",
+        "missile(mecha)": "Mecha Missile",
+        "web(electric)": "Electric Web"
+    };
+
+    function getPetalDisplayName(family) {
+        return PETAL_DISPLAY_NAMES[family.name]
+            || (family.name.charAt(0).toUpperCase() + family.name.slice(1));
+    }
+
     let PETAL_TREE = null;
 
     // 菜单显示图标名，实际写入构筑输入框时使用缩写
@@ -1789,7 +1807,8 @@
 
     function getPetalLastLevelLabel(family, rarity, suffix) {
         const token = getPetalToken(family, rarity, suffix);
-        const name = family.name + (suffix === null ? "" : "_" + suffix);
+        const displayName = getPetalDisplayName(family);
+        const name = displayName + (suffix === null ? "" : "_" + suffix);
         return name + getPetalDurabilityLabel(token);
     }
 
@@ -1899,7 +1918,7 @@
                 entries.forEach(entry => {
                     const petalLi = document.createElement("li");
                     const hasVariants = entry.variants.length > 0;
-                    const petalName = entry.family.name;
+                    const petalName = getPetalDisplayName(entry.family);
                     const petalOpt = makeOption(petalName, hasVariants);
                     petalLi.appendChild(petalOpt);
 

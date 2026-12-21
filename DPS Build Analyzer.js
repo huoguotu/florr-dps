@@ -74,7 +74,7 @@ function normalizePetalAlias(s) {
 // Thorn：全稀有度；输入可带 _0/_1，但计算上不区分
 const THORN_DAMAGE = { m: 4860, u: 14580, s: 43740, q: 131220, t: 131220 };
 function thornRarityOf(token) {
-    const m = String(token || "").match(/^(?:s)?(m|u|q|t)?thorn(?:_[01])?$/);
+    const m = String(token || "").toLowerCase().match(/^(?:s)?(m|u|q|t)?thorn(?:_[01])?$/);
     if (!m) return null;
     return m[1] || "s";
 }
