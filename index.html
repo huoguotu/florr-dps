@@ -1781,6 +1781,7 @@
                     </li>
                     <li>(4) 如果同一花瓣不同情况下有不同 dps，则在花瓣名后加上 _+数字 加以区分，不加则为默认，具体如下：
                         <ul>
+                            <li>anchor_0：无需计算第二冷却；anchor_1：额外计算 0.5s 第二冷却；默认为 0</li>
                             <li>battery / lightning：可通过 _+数字
                                 后缀指定攻击对象数，如不加后缀则默认为最大攻击对象数。
                             </li>
@@ -1807,6 +1808,7 @@
                     的伤害加成仍依据 <code>striangle</code> 的数量计算。</p>
                 <p>8. 花瓣输入框右侧的“添加花瓣”可按 稀有度 → 攻击属性 → 花瓣（→ _数字 变种）逐级选择；最后一层会括号标注耐久属性。右侧“花瓣数量”限定 1-10，默认 1；选择后按缩写写入并按数量追加到输入框末尾。</p>
                 <p>9. Thorn 没有 _0/_1 区分：输入 <code>thorn</code>、<code>thorn_0</code> 或 <code>thorn_1</code> 均按同一公式计算（大小写均可）；添加花瓣菜单中不会出现变种层。</p>
+                <p>10. Anchor 为全稀有度 Blunt / Armored 花瓣，冷却 4s；输入 <code>anchor</code> 默认等同 <code>anchor_0</code>，不计算第二冷却；<code>anchor_1</code> 会额外计算固定 0.5s 第二冷却（不受 Reload 影响）。</p>
             </div>
         </details>
 
@@ -1830,7 +1832,7 @@
 </div>
 
 <!-- 引入核心计算逻辑 -->
-<script src="DPS%20Build%20Analyzer.js?v=3.10.0"></script>
+<script src="DPS%20Build%20Analyzer.js?v=3.10.0-anchor"></script>
 <script>
     // --- 模态框逻辑 ---
     function toggleModal() {
@@ -2319,6 +2321,7 @@
 
     // 花瓣菜单数据：name 同时用于显示与构筑输入；稀有度字符串按 m/u/s/q/t 排列
     const PETAL_FAMILIES = [
+        { name: "anchor", rarities: "musqt", variants: [0, 1] },
         { name: "basic", rarities: "musqt" },
         { name: "egg(ant)", rarities: "musqt" },
         { name: "battery", rarities: "musqt", targets: true },

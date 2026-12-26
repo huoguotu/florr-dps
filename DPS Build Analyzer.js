@@ -79,6 +79,15 @@ function thornRarityOf(token) {
     return m[1] || "s";
 }
 
+// Anchor：全稀有度 Blunt / Armored；_0 无第二冷却，_1 追加固定 0.5s，默认等同 _0
+const ANCHOR_DAMAGE = { m: 5346, u: 16038, s: 48114, q: 144342, t: 144342 };
+const ANCHOR_HEALTH = { m: 15795, u: 47385, s: 142155, q: 426465, t: 426465 };
+function anchorInfoOf(token) {
+    const m = String(token || "").toLowerCase().match(/^(?:s)?(m|u|q|t)?anchor(?:_([01]))?$/);
+    if (!m) return null;
+    return { rarity: m[1] || "s", variant: m[2] || "0" };
+}
+
 // 花瓣：["伤害属性", "抗伤属性"]。未收录的花瓣按 Normal / Normal 处理。
 // 后缀定语（Cactus-Magic、Stinger-Blood、Leaf-Dead 等）同时收录两种语序。
 const PETAL_TYPES = {
@@ -103,6 +112,7 @@ const PETAL_TYPES = {
     electric_web: ["Lightning", "Normal"],
     web_e: ["Lightning", "Normal"],
     // Blunt
+    anchor: ["Blunt", "Armored"],
     bone: ["Blunt", "Tough"],
     chip: ["Blunt", "Normal"],
     cog: ["Blunt", "Normal"],
@@ -514,6 +524,14 @@ function cal(petal) {
         }
         return d(pd, hp) * 10 / (r(2.5, hp) + 0.9 ** 10 / (1 - 0.9 ** 10) * 0.04);
     };
+
+    // Anchor：全稀有度 Blunt / Armored；_0 无第二冷却，_1 追加固定 0.5s
+    const anchor = anchorInfoOf(petal);
+    if (anchor) {
+        const hp = h(ANCHOR_HEALTH[anchor.rarity]);
+        const second = anchor.variant === "1" ? 0.5 : 0;
+        return d(ANCHOR_DAMAGE[anchor.rarity], hp) / (r(4, hp) + second);
+    }
 
     if (f("mbasic") || f("mclover") || f("msalt") || f("msoil") || f("mtalisman") || f("myinyang")) return d(2430, h(2430))/r(2.5, h(2430));
     if (f("ubasic") || f("uclover") || f("usalt") || f("usoil") || f("utalisman") || f("uyinyang")) return d(7290, h(7290))/r(2.5, h(7290));
@@ -928,6 +946,14 @@ function calw(petal, angle) {
         }
         return d(pd, hp) * 10 / T * g(r(2.5, hp) + 0.9 ** 10 / (1 - 0.9 ** 10) * 0.04);
     };
+
+    // Anchor：全稀有度 Blunt / Armored；_0 无第二冷却，_1 追加固定 0.5s
+    const anchor = anchorInfoOf(petal);
+    if (anchor) {
+        const hp = h(ANCHOR_HEALTH[anchor.rarity]);
+        const second = anchor.variant === "1" ? 0.5 : 0;
+        return d(ANCHOR_DAMAGE[anchor.rarity], hp) / T * g(r(4, hp) + second);
+    }
 
     if (f("mbasic") || f("mclover") || f("msalt") || f("msoil") || f("mtalisman") || f("myinyang")) return d(2430, h(2430))/T*g(r(2.5, h(2430)));
     if (f("ubasic") || f("uclover") || f("usalt") || f("usoil") || f("utalisman") || f("uyinyang")) return d(7290, h(7290))/T*g(r(2.5, h(7290)));
