@@ -149,6 +149,7 @@ const PETAL_TYPES = {
     dahlia: ["Soft", "Normal"],
     dandelion: ["Soft", "Normal"],
     dust: ["Soft", "Normal"],
+    ink: ["Soft", "Soft"],
     jelly: ["Soft", "Soft"],                 // 本体抗伤属性为 Soft
     leaf: ["Soft", "Normal"],
     leaf_dead: ["Soft", "Normal"],
@@ -635,6 +636,11 @@ function cal(petal) {
     if (f("qclay") || f("qclay_0")) return d(41006.25, h(65610))/r(2, h(65610));
     if (f("qclay_1")) return d(820125, h(65610))/r(2, h(65610));
 
+    if (f("mink")) return d(4131, h(1701))/r(3, h(1701));
+    if (f("uink")) return d(12393, h(5103))/r(3, h(5103));
+    if (f("ink")) return d(37179, h(15309))/r(3, h(15309));
+    if (f("qink")) return d(111537, h(45927))/r(3, h(45927));
+
     if (f("mcog")) return d(4617, h(3159))/r(2.5, h(3159));
     if (f("ucog")) return d(13851, h(9477))/r(2.5, h(9477));
     if (f("cog")) return d(41553, h(28431))/r(2.5, h(28431));
@@ -1064,6 +1070,11 @@ function calw(petal, angle) {
     if (f("qclay") || f("qclay_0")) return d(41006.25, h(65610))/T*g(r(2, h(65610)));
     if (f("qclay_1")) return d(820125, h(65610))/T*g(r(2, h(65610)));
 
+    if (f("mink")) return d(4131, h(1701))/T*g(r(3, h(1701)));
+    if (f("uink")) return d(12393, h(5103))/T*g(r(3, h(5103)));
+    if (f("ink")) return d(37179, h(15309))/T*g(r(3, h(15309)));
+    if (f("qink")) return d(111537, h(45927))/T*g(r(3, h(45927)));
+
     if (f("mcog")) return d(4617, h(3159))/T*g(r(2.5, h(3159)));
     if (f("ucog")) return d(13851, h(9477))/T*g(r(2.5, h(9477)));
     if (f("cog")) return d(41553, h(28431))/T*g(r(2.5, h(28431)));
@@ -1469,6 +1480,9 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
     else if (hasExact(build_arr, "bur")) ea -= 3280.5;
     else if (hasExact(build_arr, "ubur")) ea -= 1093.5;
     else if (hasExact(build_arr, "mbur")) ea -= 364.5;
+
+    // Ink：存在任意稀有度 ink 时生物体伤 -20%，多个 ink 只生效一次
+    if (["ink", "mink", "uink", "qink", "tink"].some(base => hasExact(build_arr, base))) ed *= 0.8;
 
     if (hasExact(build_arr, "qclover") || hasExact(build_arr, "tclover")) luck += 0.9;
     else if (hasExact(build_arr, "clover")) luck += 0.8;

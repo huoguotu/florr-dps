@@ -1801,14 +1801,15 @@
                         </ul>
                     </li>
                 </ul>
-                <p>5. 如果花瓣不计入 dps（bur、dl、gl 等）但仍发挥其效果，在后面加上单个下划线 _ （例：ugl_）。</p>
-                <p>6. <strong>注意</strong>：<code>bur</code> 的减护甲、<code>clover</code> / <code>salt</code> 的增益不可叠加，<code>bur</code>
+                <p>5. 如果花瓣不计入 dps（bur、ink、dl、gl 等）但仍发挥其效果，在后面加上单个下划线 _ （例：ugl_）。</p>
+                <p>6. <strong>注意</strong>：<code>bur</code> 的减护甲、<code>ink</code> 的减生物体伤、<code>clover</code> / <code>salt</code> 的增益不可叠加，<code>bur</code> / <code>ink</code>
                     本身伤害可以叠加；<code>privet</code> 现在只需输入 <code>privet</code>，不再支持后缀区分。</p>
                 <p>7. <strong>Eternal</strong>：<code>tfragment</code> 的数值按 Super Fragment ×3 计算；<code>ttriangle</code>
                     的伤害加成仍依据 <code>striangle</code> 的数量计算。</p>
                 <p>8. 花瓣输入框右侧的“添加花瓣”可按 稀有度 → 攻击属性 → 花瓣（→ _数字 变种）逐级选择；最后一层会括号标注耐久属性。右侧“花瓣数量”限定 1-10，默认 1；选择后按缩写写入并按数量追加到输入框末尾。</p>
                 <p>9. Thorn 没有 _0/_1 区分：输入 <code>thorn</code>、<code>thorn_0</code> 或 <code>thorn_1</code> 均按同一公式计算（大小写均可）；添加花瓣菜单中不会出现变种层。</p>
                 <p>10. Anchor 为全稀有度 Blunt / Armored 花瓣，冷却 4s；输入 <code>anchor</code> 默认等同 <code>anchor_0</code>，不计算第二冷却；<code>anchor_1</code> 会额外计算固定 0.5s 第二冷却（不受 Reload 影响）。</p>
+                <p>11. Ink 为全稀有度 Soft / Soft 花瓣，冷却 3s；存在任意 <code>ink</code> 时使生物体伤 -20%，多个 ink 只生效一次；ink 本身伤害可以叠加，可用于 yy。</p>
             </div>
         </details>
 
@@ -1832,7 +1833,7 @@
 </div>
 
 <!-- 引入核心计算逻辑 -->
-<script src="DPS%20Build%20Analyzer.js?v=3.10.0-anchor"></script>
+<script src="DPS%20Build%20Analyzer.js?v=3.10.0-shipwreck"></script>
 <script>
     // --- 模态框逻辑 ---
     function toggleModal() {
@@ -2354,6 +2355,7 @@
         { name: "glass", rarities: "musqt" },
         { name: "grapes", rarities: "musqt", variants: [0, 1, 2, 3, 4, 5, 6] },
         { name: "heavy", rarities: "musqt" },
+        { name: "ink", rarities: "musqt" },
         { name: "iris", rarities: "musqt" },
         { name: "jelly", rarities: "musqt" },
         { name: "laser", rarities: "musqt", variants: [0, 1] },
