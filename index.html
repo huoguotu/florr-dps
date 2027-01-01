@@ -1812,6 +1812,7 @@
                 <p>10. Anchor 为全稀有度 Blunt / Armored 花瓣，冷却 4s；输入 <code>anchor</code> 默认等同 <code>anchor_0</code>，不计算第二冷却；<code>anchor_1</code> 会额外计算固定 0.5s 第二冷却（不受 Reload 影响）。</p>
                 <p>11. Ink 为全稀有度 Soft / Soft 花瓣，冷却 3s；存在任意 <code>ink</code> 时使生物体伤 -20%，多个 ink 只生效一次；ink 本身伤害可以叠加，可用于 yy。</p>
                 <p>12. Cannon 为全稀有度 Blunt / Armored 召唤物花瓣，冷却 20s；输入 <code>cannon</code> 默认等同 <code>cannon_1</code>。<code>cannon_0</code> 按召唤物直接碰撞（冷却结束后直接生成）；<code>cannon_1</code> 每 2.9s 固定发射子弹（不按 20s 冷却计算），召唤物血量不消耗。</p>
+                <p>13. Conch 为全稀有度 Blunt / Armored 普通耐久花瓣，冷却 3.5s；按常规伤害 / 耐久公式计算。</p>
             </div>
         </details>
 
@@ -1835,7 +1836,7 @@
 </div>
 
 <!-- 引入核心计算逻辑 -->
-<script src="DPS%20Build%20Analyzer.js?v=3.10.0-shipwreck-cannon"></script>
+<script src="DPS%20Build%20Analyzer.js?v=3.10.0-shipwreck-conch"></script>
 <script>
     // --- 模态框逻辑 ---
     function toggleModal() {
@@ -2360,6 +2361,7 @@
         { name: "clover", rarities: "musqt" },
         { name: "cog", rarities: "musqt" },
         { name: "coin", rarities: "musqt" },
+        { name: "conch", rarities: "musqt" },
         { name: "coral", rarities: "musqt" },
         { name: "corn", rarities: "musqt" },
         { name: "crystal", rarities: "musqt" },

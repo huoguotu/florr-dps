@@ -131,6 +131,7 @@ const PETAL_TYPES = {
     cannon: ["Blunt", "Armored"],
     chip: ["Blunt", "Normal"],
     cog: ["Blunt", "Normal"],
+    conch: ["Blunt", "Armored"],
     corn: ["Blunt", "Tough"],
     dice: ["Blunt", "Normal"],
     heavy: ["Blunt", "Armored"],
@@ -681,6 +682,11 @@ function cal(petal) {
     if (f("qclay") || f("qclay_0")) return d(41006.25, h(65610))/r(2, h(65610));
     if (f("qclay_1")) return d(820125, h(65610))/r(2, h(65610));
 
+    if (f("mconch")) return d(3402, h(3888))/r(3.5, h(3888));
+    if (f("uconch")) return d(10206, h(11664))/r(3.5, h(11664));
+    if (f("conch")) return d(30618, h(34992))/r(3.5, h(34992));
+    if (f("qconch")) return d(91854, h(104976))/r(3.5, h(104976));
+
     if (f("mink")) return d(4131, h(1701))/r(3, h(1701));
     if (f("uink")) return d(12393, h(5103))/r(3, h(5103));
     if (f("ink")) return d(37179, h(15309))/r(3, h(15309));
@@ -1117,6 +1123,11 @@ function calw(petal, angle) {
     if (f("clay_1")) return d(273375, h(21870))/T*g(r(2, h(21870)));
     if (f("qclay") || f("qclay_0")) return d(41006.25, h(65610))/T*g(r(2, h(65610)));
     if (f("qclay_1")) return d(820125, h(65610))/T*g(r(2, h(65610)));
+
+    if (f("mconch")) return d(3402, h(3888))/T*g(r(3.5, h(3888)));
+    if (f("uconch")) return d(10206, h(11664))/T*g(r(3.5, h(11664)));
+    if (f("conch")) return d(30618, h(34992))/T*g(r(3.5, h(34992)));
+    if (f("qconch")) return d(91854, h(104976))/T*g(r(3.5, h(104976)));
 
     if (f("mink")) return d(4131, h(1701))/T*g(r(3, h(1701)));
     if (f("uink")) return d(12393, h(5103))/T*g(r(3, h(5103)));
