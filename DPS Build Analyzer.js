@@ -68,7 +68,15 @@ function normTypeKey(s) {
 function normalizePetalAlias(s) {
     return String(s || "")
         .replace(/egg\(ant\)/g, "agg")
-        .replace(/egg\(beetle\)/g, "bgg");
+        .replace(/egg\(beetle\)/g, "bgg")
+        .replace(/claw\(pistol\)/g, "pistol")
+        .replace(/pistol\(claw\)/g, "pistol");
+}
+// Pistol Claw 的输入别名统一显示为 pistol（保留稀有度前缀与 _0/_1 后缀）
+function canonicalPistolAlias(token) {
+    const m = String(token || "").match(/^([musqt]?)(?:claw\(pistol\)|pistol\(claw\))(_[01])?$/i);
+    if (!m) return null;
+    return (m[1] || "").toLowerCase() + "pistol" + (m[2] || "");
 }
 
 // Thorn：全稀有度；输入可带 _0/_1，但计算上不区分
@@ -136,6 +144,8 @@ const PETAL_TYPES = {
     dice: ["Blunt", "Normal"],
     heavy: ["Blunt", "Armored"],
     pearl: ["Blunt", "Armored"],
+    // Pistol Claw：_0 正常攻击一帧一判（Armored）；_1 远程攻击每 0.5s，无耐久
+    pistol: ["Blunt", "Armored"],
     tentacle: ["Blunt", "Soft"],
     // Pierce
     bur: ["Pierce", "Normal"],
@@ -341,8 +351,10 @@ function isHighRarityPetalToken(token) {
 }
 
 // laser 电伤组件（laser / laser_1）没有耐久属性；laser_0 本体有耐久属性
+// Pistol Claw 的 pistol / pistol_1 是远程攻击，只攻击一次、无耐久；pistol_0 显示 Armored
 function petalHasDurabilityDisplay(token) {
-    const p = normTypeKey(token);
+    const p = normTypeKey(normalizePetalAlias(token));
+    if (/^(?:[musqt]_?)?pistol(?:_1)?$/.test(p)) return false;
     return !/^(?:[musqt]_?)?laser(?:_1)?$/.test(p);
 }
 
@@ -692,6 +704,15 @@ function cal(petal) {
     if (f("utentacle")) return d(14580, h(21870))/r(3.5, h(21870));
     if (f("tentacle")) return d(43740, h(65610))/r(3.5, h(65610));
     if (f("qtentacle")) return d(131220, h(196830))/r(3.5, h(196830));
+
+    if (f("mpistol_0")) return d(1458, h(2916))/hr(2.2, h(2916));
+    if (f("upistol_0")) return d(4374, h(8748))/hr(2.2, h(8748));
+    if (f("pistol_0")) return d(13122, h(26244))/hr(2.2, h(26244));
+    if (f("qpistol_0")) return d(39366, h(78732))/hr(2.2, h(78732));
+    if (f("mpistol") || f("mpistol_1")) return Math.max(0, 7776 * dmgMult - ea) * dodgeMult / 0.5;
+    if (f("upistol") || f("upistol_1")) return Math.max(0, 23328 * dmgMult - ea) * dodgeMult / 0.5;
+    if (f("pistol") || f("pistol_1")) return Math.max(0, 69984 * dmgMult - ea) * dodgeMult / 0.5;
+    if (f("qpistol") || f("qpistol_1")) return Math.max(0, 209952 * dmgMult - ea) * dodgeMult / 0.5;
 
     if (f("mink")) return d(4131, h(1701))/r(3, h(1701));
     if (f("uink")) return d(12393, h(5103))/r(3, h(5103));
@@ -1140,6 +1161,15 @@ function calw(petal, angle) {
     if (f("tentacle")) return d(43740, h(65610))/T*g(r(3.5, h(65610)));
     if (f("qtentacle")) return d(131220, h(196830))/T*g(r(3.5, h(196830)));
 
+    if (f("mpistol_0")) return d(1458, h(2916))/T*g(hr(2.2, h(2916)));
+    if (f("upistol_0")) return d(4374, h(8748))/T*g(hr(2.2, h(8748)));
+    if (f("pistol_0")) return d(13122, h(26244))/T*g(hr(2.2, h(26244)));
+    if (f("qpistol_0")) return d(39366, h(78732))/T*g(hr(2.2, h(78732)));
+    if (f("mpistol") || f("mpistol_1")) return Math.max(0, 7776 * dmgMult - ea) * dodgeMult / 0.5;
+    if (f("upistol") || f("upistol_1")) return Math.max(0, 23328 * dmgMult - ea) * dodgeMult / 0.5;
+    if (f("pistol") || f("pistol_1")) return Math.max(0, 69984 * dmgMult - ea) * dodgeMult / 0.5;
+    if (f("qpistol") || f("qpistol_1")) return Math.max(0, 209952 * dmgMult - ea) * dodgeMult / 0.5;
+
     if (f("mink")) return d(4131, h(1701))/T*g(r(3, h(1701)));
     if (f("uink")) return d(12393, h(5103))/T*g(r(3, h(5103)));
     if (f("ink")) return d(37179, h(15309))/T*g(r(3, h(15309)));
@@ -1448,6 +1478,8 @@ function analyze_for_web(build, talent, x, y, z, mode, lentildis = 0.0, rotspeed
         }
         if (flag) break;
     }
+    // Pistol Claw 的 claw(pistol) / pistol(claw) 输入统一显示为 pistol
+    build_arr = build_arr.map(p => canonicalPistolAlias(p) || p);
 
     let talent_arr = talent.trim().split(/\s+/);
     tp = 0;

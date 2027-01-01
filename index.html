@@ -1796,6 +1796,7 @@
                             <li>missile：同 carrot</li>
                             <li>missile(mecha)：同 carrot</li>
                             <li>pearl_0：不发射（无额外时间）；1：发射（额外时间0.5s）；默认为 0</li>
+                            <li>pistol_0：正常攻击（一帧一判）；1：远程攻击（每 0.5s，只攻击一次、无耐久）；默认为 1</li>
                             <li>peas：同 grapes</li>
                             <li>pollen_0：不发射（无额外时间）；1：发射（额外时间0.5s）；默认为 1</li>
                             <li>tomato_0：最低伤害；1：最高伤害（额外时间1s）</li>
@@ -1814,6 +1815,7 @@
                 <p>12. Cannon 为全稀有度 Blunt / Armored 召唤物花瓣，冷却 20s；输入 <code>cannon</code> 默认等同 <code>cannon_1</code>。<code>cannon_0</code> 按召唤物直接碰撞（冷却结束后直接生成）；<code>cannon_1</code> 每 2.9s 固定发射子弹（不按 20s 冷却计算），召唤物血量不消耗。</p>
                 <p>13. Conch 为全稀有度 Blunt / Armored 普通耐久花瓣，冷却 3.5s；按常规伤害 / 耐久公式计算。</p>
                 <p>14. Tentacle 为全稀有度 Blunt / Soft 普通耐久花瓣，冷却 3.5s；按常规伤害 / 耐久公式计算。</p>
+                <p>15. Pistol Claw 输入支持 <code>pistol</code> / <code>claw(pistol)</code> / <code>pistol(claw)</code>，统一显示为 <code>pistol</code>，默认 <code>pistol_1</code>。<code>pistol_0</code> 为正常攻击（一帧一判，Blunt / Armored，冷却 2.2s）；<code>pistol_1</code> 为类似 laser 的远程攻击（Blunt，每 0.5s 一次，只攻击一次、无耐久）。</p>
             </div>
         </details>
 
@@ -1837,7 +1839,7 @@
 </div>
 
 <!-- 引入核心计算逻辑 -->
-<script src="DPS%20Build%20Analyzer.js?v=3.10.0-shipwreck-tentacle"></script>
+<script src="DPS%20Build%20Analyzer.js?v=3.10.0-shipwreck-pistol"></script>
 <script>
     // --- 模态框逻辑 ---
     function toggleModal() {
@@ -2395,6 +2397,7 @@
         { name: "pearl", rarities: "musqt", variants: [0, 1] },
         { name: "peas", rarities: "musqt", variants: [0, 1, 2, 3, 4, 5, 6] },
         { name: "pincer", rarities: "musqt" },
+        { name: "pistol", rarities: "musqt", variants: [0, 1] },
         { name: "pollen", rarities: "musqt", variants: [0, 1] },
         { name: "privet", rarities: "musqt" },
         { name: "rice", rarities: "musqt" },
@@ -2430,7 +2433,8 @@
         "cactus_magic": "Magic Cactus",
         "stinger(blood)": "Blood Stinger",
         "missile(mecha)": "Mecha Missile",
-        "web(electric)": "Electric Web"
+        "web(electric)": "Electric Web",
+        "pistol": "pistol"
     };
 
     function getPetalDisplayName(family) {
