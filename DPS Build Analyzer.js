@@ -88,6 +88,20 @@ function anchorInfoOf(token) {
     return { rarity: m[1] || "s", variant: m[2] || "0" };
 }
 
+// Cannon：全稀有度 Blunt / Armored；_0 召唤物直接碰撞，_1 子弹，默认 _1
+const CANNON_STATS = {
+    m: { summonDamage: 729, summonHealth: 72900, bulletDamage: 3888, bulletHealth: 6075 },
+    u: { summonDamage: 2187, summonHealth: 218700, bulletDamage: 11664, bulletHealth: 18225 },
+    s: { summonDamage: 6561, summonHealth: 656100, bulletDamage: 34992, bulletHealth: 54675 },
+    q: { summonDamage: 19683, summonHealth: 1968300, bulletDamage: 104976, bulletHealth: 164025 },
+    t: { summonDamage: 19683, summonHealth: 1968300, bulletDamage: 104976, bulletHealth: 164025 }
+};
+function cannonInfoOf(token) {
+    const m = String(token || "").toLowerCase().match(/^(?:s)?(m|u|q|t)?cannon(?:_([01]))?$/);
+    if (!m) return null;
+    return { rarity: m[1] || "s", variant: m[2] || "1" };
+}
+
 // 花瓣：["伤害属性", "抗伤属性"]。未收录的花瓣按 Normal / Normal 处理。
 // 后缀定语（Cactus-Magic、Stinger-Blood、Leaf-Dead 等）同时收录两种语序。
 const PETAL_TYPES = {
@@ -114,6 +128,7 @@ const PETAL_TYPES = {
     // Blunt
     anchor: ["Blunt", "Armored"],
     bone: ["Blunt", "Tough"],
+    cannon: ["Blunt", "Armored"],
     chip: ["Blunt", "Normal"],
     cog: ["Blunt", "Normal"],
     corn: ["Blunt", "Tough"],
@@ -455,6 +470,10 @@ function _d(pd, ph = 1, typ = "", spe = 0.0) {
         // 召唤物按 Normal 抗伤处理（所有伤害属性对其倍率均为 1）
         return Math.max(0, pd * dmgMult - ea) * Math.ceil(ph / Math.max(0.01, ed - spe));
     }
+    if (typ === "cannon") {
+        // Cannon 的召唤物/子弹按 Armored 抗伤类型结算
+        return Math.max(0, pd * dmgMult - ea) * Math.ceil(ph / Math.max(0.01, ed * takenMult));
+    }
     if (typ === "lightning") {
         if (big) return bigDmgSum(ph, step, factor, 0);
         while (m > 0) {
@@ -500,6 +519,22 @@ function mr(rel, ph = 1) {
     res += fx(dis);
     return res;
 }
+function mrType(rel, ph = 1) {
+    let res = rnd(rel * reload * (0.825 ** ugl) * (0.8 ** gl) * (0.775 ** qgl) * (1.05 ** (mdl + udl + dl + qdl)));
+    res += Math.ceil(ph / Math.max(1e-9, ed * takenMult)) * (1 / 25);
+    res += fx(dis);
+    return res;
+}
+function cannonDps(petal) {
+    const c = cannonInfoOf(petal);
+    if (!c) return null;
+    const st = CANNON_STATS[c.rarity];
+    if (c.variant === "0") {
+        const hp = mh(st.summonHealth);
+        return d(st.summonDamage, hp, "cannon") / mrType(20, hp);
+    }
+    return d(st.bulletDamage, st.bulletHealth, "cannon") / 2.9;
+}
 function hr(rel, ph = 1) {
     let res = rnd(rel * reload * (0.825 ** ugl) * (0.8 ** gl) * (0.775 ** qgl) * (1.05 ** (mdl + udl + dl + qdl)));
     res += Math.ceil(ph / Math.max(1e-9, ed * takenMult)) * (1 / 25);
@@ -540,6 +575,9 @@ function cal(petal) {
         const second = anchor.variant === "1" ? 0.5 : 0;
         return d(ANCHOR_DAMAGE[anchor.rarity], hp) / (r(4, hp) + second);
     }
+
+    const cannonValue = cannonDps(petal);
+    if (cannonValue !== null) return cannonValue;
 
     if (f("mbasic") || f("mclover") || f("msalt") || f("msoil") || f("mtalisman") || f("myinyang")) return d(2430, h(2430))/r(2.5, h(2430));
     if (f("ubasic") || f("uclover") || f("usalt") || f("usoil") || f("utalisman") || f("uyinyang")) return d(7290, h(7290))/r(2.5, h(7290));
@@ -967,6 +1005,9 @@ function calw(petal, angle) {
         const second = anchor.variant === "1" ? 0.5 : 0;
         return d(ANCHOR_DAMAGE[anchor.rarity], hp) / T * g(r(4, hp) + second);
     }
+
+    const cannonValue = cannonDps(petal);
+    if (cannonValue !== null) return cannonValue;
 
     if (f("mbasic") || f("mclover") || f("msalt") || f("msoil") || f("mtalisman") || f("myinyang")) return d(2430, h(2430))/T*g(r(2.5, h(2430)));
     if (f("ubasic") || f("uclover") || f("usalt") || f("usoil") || f("utalisman") || f("uyinyang")) return d(7290, h(7290))/T*g(r(2.5, h(7290)));
