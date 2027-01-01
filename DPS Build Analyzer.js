@@ -136,6 +136,7 @@ const PETAL_TYPES = {
     dice: ["Blunt", "Normal"],
     heavy: ["Blunt", "Armored"],
     pearl: ["Blunt", "Armored"],
+    tentacle: ["Blunt", "Soft"],
     // Pierce
     bur: ["Pierce", "Normal"],
     cactus: ["Pierce", "Tough"],
@@ -687,6 +688,11 @@ function cal(petal) {
     if (f("conch")) return d(30618, h(34992))/r(3.5, h(34992));
     if (f("qconch")) return d(91854, h(104976))/r(3.5, h(104976));
 
+    if (f("mtentacle")) return d(4860, h(7290))/r(3.5, h(7290));
+    if (f("utentacle")) return d(14580, h(21870))/r(3.5, h(21870));
+    if (f("tentacle")) return d(43740, h(65610))/r(3.5, h(65610));
+    if (f("qtentacle")) return d(131220, h(196830))/r(3.5, h(196830));
+
     if (f("mink")) return d(4131, h(1701))/r(3, h(1701));
     if (f("uink")) return d(12393, h(5103))/r(3, h(5103));
     if (f("ink")) return d(37179, h(15309))/r(3, h(15309));
@@ -1128,6 +1134,11 @@ function calw(petal, angle) {
     if (f("uconch")) return d(10206, h(11664))/T*g(r(3.5, h(11664)));
     if (f("conch")) return d(30618, h(34992))/T*g(r(3.5, h(34992)));
     if (f("qconch")) return d(91854, h(104976))/T*g(r(3.5, h(104976)));
+
+    if (f("mtentacle")) return d(4860, h(7290))/T*g(r(3.5, h(7290)));
+    if (f("utentacle")) return d(14580, h(21870))/T*g(r(3.5, h(21870)));
+    if (f("tentacle")) return d(43740, h(65610))/T*g(r(3.5, h(65610)));
+    if (f("qtentacle")) return d(131220, h(196830))/T*g(r(3.5, h(196830)));
 
     if (f("mink")) return d(4131, h(1701))/T*g(r(3, h(1701)));
     if (f("uink")) return d(12393, h(5103))/T*g(r(3, h(5103)));
