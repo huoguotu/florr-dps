@@ -196,6 +196,7 @@ const MOB_TYPES = {
     // Armored 抗伤
     assembler: ["Armored", "Blunt"],
     barrel: ["Armored", "Blunt"],
+    cannon: ["Armored", "Blunt"],
     beetle: ["Armored", "Pierce"],
     beetle_hel: ["Armored", "Pierce"],
     hel_beetle: ["Armored", "Pierce"],
@@ -208,9 +209,12 @@ const MOB_TYPES = {
     crab: ["Armored", "Blunt"],
     crab_mecha: ["Armored", "Blunt"],
     mecha_crab: ["Armored", "Blunt"],
+    hermite_crab: ["Armored", "Blunt"],
+    hermit_crab: ["Armored", "Blunt"],
     leafbug: ["Armored", "Normal"],
     mecha_flower: ["Armored", "Blunt"],
     flower_mecha: ["Armored", "Blunt"],
+    pistol_shrimp: ["Armored", "Blunt"],
     rock: ["Armored", "Normal"],
     scorpion: ["Armored", "Pierce"],
     shell: ["Armored", "Blunt"],
@@ -222,6 +226,7 @@ const MOB_TYPES = {
     scarab: ["Armored", "Normal"],
     scarab_golden: ["Armored", "Normal"],
     golden_scarab: ["Armored", "Normal"],
+    treasure_chest: ["Armored", "Blunt"],
 
     // Tough 抗伤
     ant_hole: ["Tough", "Normal"],
@@ -241,10 +246,12 @@ const MOB_TYPES = {
     magic_firefly: ["Soft", "Soft"],
     fly: ["Soft", "Normal"],
     jellyfish: ["Soft", "Lightning"],
+    kraken: ["Soft", "Soft"],
     leech: ["Soft", "Pierce"],
     mantis: ["Soft", "Pierce"],
     moth: ["Soft", "Soft"],
     sponge: ["Soft", "Soft"],
+    squid: ["Soft", "Soft"],
     worm: ["Soft", "Normal"],
     worm_guts: ["Soft", "Normal"],
 

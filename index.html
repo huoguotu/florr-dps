@@ -1833,7 +1833,7 @@
 </div>
 
 <!-- 引入核心计算逻辑 -->
-<script src="DPS%20Build%20Analyzer.js?v=3.10.0-shipwreck"></script>
+<script src="DPS%20Build%20Analyzer.js?v=3.10.0-shipwreck-mobs"></script>
 <script>
     // --- 模态框逻辑 ---
     function toggleModal() {
@@ -2008,6 +2008,11 @@
         { x: 2430, y: 1409.4, z: 1, names: ["mmecha_flower"] },
         { x: 3645, y: 194.4, z: 1, names: ["mgambler"] },
         { x: 7290, y: 2624.4, z: 0, names: ["mleafbug", "mgolden_leafbug"] },
+        { x: 1215, y: 243, z: 0, names: ["mtreasure_chest"] },
+        { x: 1944, y: 243, z: 0, names: ["mcannon"] },
+        { x: 2916, y: 243, z: 0, names: ["mpistol_shrimp", "msquid"] },
+        { x: 4131, y: 243, z: 0, names: ["mhermite_crab"] },
+        { x: 7290, y: 243, z: 0, names: ["mkraken"] },
 
         { x: 2187, y: 583.2, z: 0, names: ["uant_egg", "ufire_ant_egg", "ugarbage", "utermite_egg", "utomb"] },
         { x: 2916, y: 583.2, z: 0, names: ["ubarrel"] },
@@ -2026,6 +2031,11 @@
         { x: 7290, y: 4228.2, z: 1, names: ["umecha_flower"] },
         { x: 10935, y: 583.2, z: 1, names: ["ugambler"] },
         { x: 21870, y: 7873.2, z: 0, names: ["uleafbug", "ugolden_leafbug"] },
+        { x: 3645, y: 729, z: 0, names: ["utreasure_chest"] },
+        { x: 5832, y: 729, z: 0, names: ["ucannon"] },
+        { x: 8748, y: 729, z: 0, names: ["upistol_shrimp", "usquid"] },
+        { x: 12393, y: 729, z: 0, names: ["uhermite_crab"] },
+        { x: 21870, y: 729, z: 0, names: ["ukraken"] },
 
         { x: 6561, y: 583.2, z: 0, names: ["ant_egg", "sant_egg", "fire_ant_egg", "sfire_ant_egg", "garbage", "sgarbage", "termite_egg", "stermite_egg", "tomb", "stomb"] },
         { x: 8748, y: 583.2, z: 0, names: ["barrel", "sbarrel"] },
@@ -2043,7 +2053,12 @@
         { x: 109350, y: 4957.2, z: 0, names: ["mecha_wasp", "smecha_wasp"] },
         { x: 21870, y: 11518.2, z: 1, names: ["mecha_flower", "smecha_flower"] },
         { x: 32805, y: 583.2, z: 1, names: ["gambler", "sgambler"] },
-        { x: 65610, y: 22453.2, z: 0, names: ["leafbug", "sleafbug", "golden_leafbug", "sgolden_leafbug"] }
+        { x: 65610, y: 22453.2, z: 0, names: ["leafbug", "sleafbug", "golden_leafbug", "sgolden_leafbug"] },
+        { x: 10935, y: 729, z: 0, names: ["treasure_chest", "streasure_chest"] },
+        { x: 17496, y: 729, z: 0, names: ["cannon", "scannon"] },
+        { x: 26244, y: 729, z: 0, names: ["pistol_shrimp", "spistol_shrimp", "squid", "ssquid"] },
+        { x: 37179, y: 729, z: 0, names: ["hermite_crab", "shermite_crab"] },
+        { x: 65610, y: 729, z: 0, names: ["kraken", "skraken"] }
     ];
 
     const MOB_MAP = {};
@@ -2071,7 +2086,8 @@
         centipede_desert: "desert_centipede",
         centipede_evil: "evil_centipede",
         centipede_hel: "hel_centipede",
-        leafbug_golden: "golden_leafbug"
+        leafbug_golden: "golden_leafbug",
+        hermit_crab: "hermite_crab"
     };
 
     // 生物名归一化：小写，空格 / 连字符 → 下划线，并去掉首位多余下划线
@@ -2122,7 +2138,7 @@
         mecha_crab: "crab",
         scarab_golden: "scarab"
     };
-    const MOB_DISPLAY_OVERRIDES = { worket_termite: "Worker Termite", scarab_golden: "Golden Scarab" };
+    const MOB_DISPLAY_OVERRIDES = { worket_termite: "Worker Termite", scarab_golden: "Golden Scarab", hermite_crab: "Hermite Crab" };
     const MOB_TYPE_OVERRIDES = { worket_termite: "worker_termite" };
 
     function mobDisplayName(base) {
@@ -2163,11 +2179,11 @@
                 });
             }
         });
-        // Unique：体伤 ×3；标准护甲 583.2 不变，否则 s 护甲 ×3 − 1166.4
+        // Unique：体伤 ×3；标准护甲 583.2 / 729 不变，否则 s 护甲 ×3 − 1166.4
         tree.s.forEach(e => {
             tree.q.push(Object.assign({}, e, {
                 x: e.x * 3,
-                y: e.y === 583.2 ? 583.2 : Math.round((e.y * 3 - 1166.4) * 10) / 10
+                y: (e.y === 583.2 || e.y === 729) ? e.y : Math.round((e.y * 3 - 1166.4) * 10) / 10
             }));
         });
         return tree;
